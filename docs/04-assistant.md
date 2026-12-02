@@ -1,0 +1,79 @@
+# K.I.N. — how the assistant works
+
+> Talk normally about anything. It answers, works out where things belong, and files them for you.
+
+## What happens when you say something
+
+1. **You speak or type.** Speech is turned into text by your browser (Chrome, Edge and Safari support it). Nothing is recorded or stored as audio.
+2. **The dashboard sends your message** to `/api/assistant` with the last ~12 messages so it remembers the conversation.
+3. **The server gathers your F.I.V.E. HQ** — every category's title, summary, context, open tasks (with ids and due dates) and recent notes, plus each mode's standing rules — and sends it to **Claude** with instructions (`lib/assistant/brain.ts`).
+4. **Claude decides two things at once:**
+   - **The reply** — answer your question, using your data and, if needed, a quick **web search** (for current prices, rates, rules, news).
+   - **What to file** — a list of actions: add a task (with a due date if you mentioned one), add a note, mark a task done, create a new category, or put it in the Inbox if it can't tell.
+5. **The server carries out the actions** — checking each one is valid (real category, a mode you're allowed in) — and saves the conversation under the topic it was about.
+6. **You get the reply** as text, plus chips showing what was filed (click one to go there), and, if **Voice replies** is on, it reads the answer out loud.
+
+You never have to say "put this in X". If you ramble across three topics, it can file three things in three places.
+
+## What it files (and what it doesn't)
+
+| You say… | It does… |
+|---|---|
+| "I need to call the lender Friday" | **Task** in Home Buying, due this Friday |
+| "Lender quoted 6.4%" | **Note** in Home Buying, dated today |
+| "Paid the water bill" (matches an open task) | Marks that **task done** |
+| "Idea: a website care plan for past clients" | **Note** in Business › Ideas (or a more specific category) |
+| "Let's start tracking the car" | **New category** Personal › Car, then files into it |
+| "What's due this week?" | Answers from your tasks, files nothing |
+| "Hey, how's it going" | Chats, files nothing |
+
+## What K.I.N. looks like: the star
+
+K.I.N. is drawn as the birth and evolution of a star, so you can see what it is doing at a glance:
+
+| State | What you see | Reacts to |
+|---|---|---|
+| **Idle** | Slow-drifting star dust on deep space | — |
+| **Listening** | A cool blue-violet **nebula** whose gas swirls and drifts toward the center | **Your voice**: the louder you speak, the tighter and faster it swirls (measured from your microphone) |
+| **Thinking** | **Gravitational collapse**: particles crush into a dense, fast-spinning white-hot core with orbital energy rings | — |
+| **Speaking** | **Ignition**: a full radiant star. Its size, rippling plasma surface, solar flares and color (gold → orange-red on loud moments) follow **K.I.N.'s voice** | K.I.N.'s audio. With the premium (ElevenLabs) voice the real audio is measured. The free browser voice doesn't expose its audio, so a speech-like rhythm paced by the words being spoken is used. |
+
+When K.I.N. stops speaking, the star smoothly settles back into drifting dust. Everything is drawn on an HTML5 canvas with additive blending, and every value eases toward its target, so transitions blend rather than jump.
+
+**Try it yourself:** click **Test visual** on the K.I.N. Core, or open **Visual lab** (`/lab`). You get buttons for each state, a **simulated voice-wave generator**, and **live mic** input, so you can see how it reacts to sound.
+
+The whole visual is one self-contained file, `components/KinStar.tsx`. You can drop it into any React project: `<KinStar controls />` gives the full test lab; `<KinStar state="speaking" getLevel={() => level} />` drives it from your own app.
+
+## Voice
+
+- **Mic button** — tap, speak, pause. It sends when you stop talking.
+- **Hands-free** — after each reply it starts listening again, so it feels like a conversation. Turn it off to stop.
+- **Voice replies** — reads answers aloud. Uses your browser's free built-in voice; pick the voice and speed in **Settings → Voice** (a British voice is chosen by default when available).
+- **Premium voice (optional)** — add `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` for a much more natural voice. Falls back to the browser voice if anything fails.
+- **▶ play** under any reply replays it. **Stop** cuts it off.
+
+## Modes and context
+
+- On a **category page**, K.I.N. is told which category you're viewing and leans toward it when a message is ambiguous.
+- Shared users only see — and K.I.N. only reads — the modes they were given.
+
+## Offline mode
+
+No `ANTHROPIC_API_KEY`? It still works as a keyword sorter (`lib/assistant/fallback.ts`): "remind me to…" becomes a task in the best-matching category; everything else becomes a note or goes to the Inbox. It can't answer questions. Good for demos without a key.
+
+## Settings that change its behavior
+
+| Variable | Effect |
+|---|---|
+| `NEXT_PUBLIC_ASSISTANT_NAME` | Its name (default K.I.N.) |
+| `NEXT_PUBLIC_OWNER_NAME` | What it calls you |
+| `ANTHROPIC_MODEL` | Which Claude model (default `claude-sonnet-5-5`; `claude-haiku-5-5` is cheaper and faster, `claude-opus-5-5` is the most capable) |
+| `ASSISTANT_WEB_SEARCH` | `false` turns off web lookups |
+| `FIVE_TIMEZONE` | Used to turn "Friday" into a date |
+
+To change its personality or filing rules, edit the `systemPrompt` function in `lib/assistant/brain.ts`.
+
+## Cost and privacy
+
+- Each message is one Claude API call (plus any web searches). Your categories, tasks and recent notes are sent along so it can answer about them, so a big vault means a longer (more expensive) request. Sonnet is a good balance; switch to Haiku to cut cost.
+- Messages go to Anthropic's API under your key. Conversations are saved in `vault/assistant-log.jsonl` (local) or the `messages` table (cloud, private to each user).

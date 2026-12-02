@@ -1,0 +1,280 @@
+// K.I.N. — talks with you, answers questions, and files what matters
+// into the right Personal / Business category. One API call per message
+// (plus any web searches Claude decides to run).
+import Anthropic from '@anthropic-ai/sdk';
+import { config, isMode, modeLabel, today, type Mode } from '../config';
+import { isBlankContext, slugify } from '../vault-format';
+import type { Category, LogEntry, Store } from '../store/types';
+import { fallbackReply } from './fallback';
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface Action {
+  type: 'add_task' | 'add_note' | 'complete_task' | 'create_category' | 'inbox';
+  mode?: Mode;
+  category?: string;
+  text?: string;
+  due?: string;
+  task_id?: string;
+  title?: string;
+  summary?: string;
+}
+
+export interface AssistantResult {
+  reply: string;
+  topic: { mode: Mode; category: string; title: string } | null;
+  filed: { label: string; href?: string }[];
+  offline?: boolean;
+}
+
+const RESPOND_TOOL: Anthropic.Tool = {
+  name: 'respond',
+  description:
+    'Always finish every turn by calling this exactly once. It delivers your spoken/text reply and files anything worth keeping.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      reply: {
+        type: 'string',
+        description:
+          'What you say back. It is read aloud, so write natural sentences: no tables, no headings, no emoji, no URLs read out. Short lists are fine.',
+      },
+      topic_mode: { type: 'string', enum: ['personal', 'business', 'none'] },
+      topic_category: {
+        type: 'string',
+        description: 'Slug of the category this conversation is mainly about, or "" if none.',
+      },
+      actions: {
+        type: 'array',
+        description: 'Things to file. Empty for chit-chat or pure questions.',
+        items: {
+          type: 'object',
+          properties: {
+            type: { type: 'string', enum: ['add_task', 'add_note', 'complete_task', 'create_category', 'inbox'] },
+            mode: { type: 'string', enum: ['personal', 'business'] },
+            category: { type: 'string', description: 'Existing category slug (or the new slug for create_category).' },
+            text: { type: 'string', description: 'Task or note text, one clear line in plain language.' },
+            due: { type: 'string', description: 'YYYY-MM-DD, tasks only, only when a date was given or implied.' },
+            task_id: { type: 'string', description: 'For complete_task: the id shown in the open-task list.' },
+            title: { type: 'string', description: 'For create_category: display title.' },
+            summary: { type: 'string', description: 'For create_category: one-line description.' },
+          },
+          required: ['type'],
+        },
+      },
+    },
+    required: ['reply', 'topic_mode', 'topic_category', 'actions'],
+  },
+};
+
+async function buildContext(store: Store, modes: Mode[]) {
+  const cats = await store.listCategories();
+  const full: Category[] = [];
+  for (const c of cats.filter((c) => modes.includes(c.mode))) {
+    const cat = await store.getCategory(c.mode, c.slug);
+    if (cat) full.push(cat);
+  }
+  const lines: string[] = [];
+  for (const m of modes) {
+    lines.push(`\n## ${modeLabel(m)} mode`);
+    const mc = (await store.modeContext(m)).replace(/^# .*$/m, '').trim();
+    if (mc) lines.push(mc.slice(0, 800));
+    for (const c of full.filter((x) => x.mode === m)) {
+      lines.push(`\n### ${m}/${c.slug} — ${c.title}: ${c.summary}`);
+      const ctx = c.context.replace(/\n{2,}/g, '\n').slice(0, 600).trim();
+      if (!isBlankContext(c.context)) lines.push(ctx);
+      const open = c.tasks.filter((t) => !t.done).slice(0, 12);
+      if (open.length) {
+        lines.push('Open tasks:');
+        open.forEach((t) => lines.push(`- [${t.id}] ${t.text}${t.due ? ` (due ${t.due})` : ''}`));
+      }
+      const recent = c.notes.slice(-4);
+      if (recent.length) {
+        lines.push('Recent notes:');
+        recent.forEach((n) => lines.push(`- ${n.date}: ${n.text}`));
+      }
+    }
+  }
+  return { text: lines.join('\n'), cats: full };
+}
+
+function systemPrompt(contextText: string, modes: Mode[], hint?: { mode?: Mode; category?: string }) {
+  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: config.timezone }).format(new Date());
+  return `You are ${config.assistantName}, the personal AI assistant for ${config.ownerName}. You run their F.I.V.E. HQ: a dashboard with ${modes.map(modeLabel).join(' and ')} modes, each split into categories.
+
+Today is ${weekday} ${today()} (${config.timezone}).
+
+How you talk
+- Calm, sharp, warm, a little dry wit. Talk like a trusted chief of staff, not a chatbot.
+- Your reply is often spoken aloud. Keep it to 1–5 sentences unless they ask for detail or a plan. No markdown tables, headings or emoji.
+- Answer the actual question first. Use web search for anything current (prices, rates, laws, news, hours) instead of guessing.
+
+How you file
+- ${config.ownerName} talks freely and jumps between topics. Work out where each piece belongs; they should never have to say "put this in X".
+- File only what is worth keeping: a to-do or commitment → add_task (with due date when one is given or implied; convert "Friday", "next week" etc. to YYYY-MM-DD). A decision, fact, number, preference, or idea → add_note. "I did X" / "X is done" for an open task → complete_task with its id.
+- Do not file greetings, small talk, or questions that are only asking for information.
+- Use existing category slugs. If something clearly recurs and no category fits, use create_category first (kebab-case slug), then file into it. If you truly cannot tell, use inbox.
+- Business ideas go in business/ideas unless a more specific business category fits.
+- After filing, mention it in a few words at the end of the reply (e.g. "Added to Personal › Credit Repair, due the 15th.").
+- Set topic_mode/topic_category to where this conversation mainly belongs, so it is saved in that category's history.${
+    hint?.mode ? `\n- They are currently looking at ${hint.mode}${hint.category ? `/${hint.category}` : ''}; prefer it when a message is ambiguous.` : ''
+  }
+
+Rules
+- Never invent facts about ${config.ownerName}, their family, money, or business. Use only what is below or what they tell you; ask one short question if something essential is missing.
+- Money, credit, taxes, legal, home buying: give facts and options, not orders, and say when a professional (lender, CPA, attorney, HUD-approved housing counselor) should weigh in.
+- Keep personal and business separate unless they connect them.
+- Always end by calling the respond tool.
+
+# Current F.I.V.E. HQ data
+${contextText || '(empty — no categories yet)'}`;
+}
+
+export async function runAssistant(
+  store: Store,
+  message: string,
+  history: ChatTurn[],
+  hint?: { mode?: Mode; category?: string },
+): Promise<AssistantResult> {
+  const modes = await store.allowedModes();
+  const canWrite = await store.canWrite();
+  const { text: ctxText, cats } = await buildContext(store, modes);
+
+  let parsed: { reply: string; topic_mode: string; topic_category: string; actions: Action[] };
+  let offline = false;
+
+  if (!config.anthropicKey) {
+    parsed = fallbackReply(message, cats);
+    offline = true;
+  } else {
+    parsed = await callClaude(systemPrompt(ctxText, modes, hint), history, message);
+  }
+
+  // ── Execute filing actions, with validation ───────────────────────────
+  const filed: AssistantResult['filed'] = [];
+  const known = new Set(cats.map((c) => `${c.mode}/${c.slug}`));
+  const titleOf = (m: Mode, s: string) => cats.find((c) => c.mode === m && c.slug === s)?.title || s;
+
+  if (canWrite) {
+    for (const a of parsed.actions || []) {
+      try {
+        const mode = a.mode && isMode(a.mode) && modes.includes(a.mode) ? a.mode : undefined;
+        if (a.type === 'inbox' || !mode) {
+          if (a.text) {
+            await store.addInbox(a.text);
+            filed.push({ label: `Inbox: ${a.text}` });
+          }
+          continue;
+        }
+        const slug = slugify(a.category || '');
+        if (a.type === 'create_category') {
+          if (!slug || known.has(`${mode}/${slug}`)) continue;
+          const title = a.title || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+          await store.createCategory(mode, slug, title, a.summary || '');
+          known.add(`${mode}/${slug}`);
+          cats.push({ mode, slug, title, summary: a.summary || '', context: '', tasks: [], notes: [], openTasks: 0, overdue: 0, dueSoon: 0 });
+          filed.push({ label: `New category: ${modeLabel(mode)} › ${title}`, href: `/${mode}/${slug}` });
+          continue;
+        }
+        if (!known.has(`${mode}/${slug}`)) {
+          if (a.text) {
+            await store.addInbox(a.text);
+            filed.push({ label: `Inbox: ${a.text}` });
+          }
+          continue;
+        }
+        const where = `${modeLabel(mode)} › ${titleOf(mode, slug)}`;
+        const href = `/${mode}/${slug}`;
+        if (a.type === 'add_task' && a.text) {
+          const due = a.due && /^\d{4}-\d{2}-\d{2}$/.test(a.due) ? a.due : undefined;
+          await store.addTask(mode, slug, a.text, due);
+          filed.push({ label: `Task → ${where}: ${a.text}${due ? ` (due ${due})` : ''}`, href });
+        } else if (a.type === 'add_note' && a.text) {
+          await store.addNote(mode, slug, a.text);
+          filed.push({ label: `Note → ${where}: ${a.text}`, href });
+        } else if (a.type === 'complete_task' && a.task_id) {
+          await store.setTaskDone(mode, slug, a.task_id, true);
+          filed.push({ label: `Done ✓ ${where}`, href });
+        }
+      } catch (e) {
+        console.error('[assistant] action failed', a, e);
+      }
+    }
+  }
+
+  const tm = parsed.topic_mode;
+  const tc = slugify(parsed.topic_category || '');
+  const topic =
+    isMode(tm) && known.has(`${tm}/${tc}`) ? { mode: tm, category: tc, title: titleOf(tm, tc) } : null;
+
+  const now = new Date().toISOString();
+  const log: LogEntry[] = [
+    { at: now, role: 'user', text: message, mode: topic?.mode, category: topic?.category },
+    { at: now, role: 'assistant', text: parsed.reply, mode: topic?.mode, category: topic?.category },
+  ];
+  try {
+    await store.appendLog(log);
+  } catch (e) {
+    console.error('[assistant] log failed', e);
+  }
+
+  return { reply: parsed.reply, topic, filed, offline };
+}
+
+async function callClaude(system: string, history: ChatTurn[], message: string) {
+  const client = new Anthropic({ apiKey: config.anthropicKey });
+  const messages: Anthropic.MessageParam[] = [
+    ...history.slice(-12).map((h) => ({ role: h.role, content: h.text }) as Anthropic.MessageParam),
+    { role: 'user', content: message },
+  ];
+  // History must start with a user turn.
+  while (messages.length && messages[0].role !== 'user') messages.shift();
+
+  const tools: Anthropic.ToolUnion[] = [RESPOND_TOOL];
+  if (config.webSearch) tools.push({ type: 'web_search_20250305', name: 'web_search', max_uses: 3 });
+
+  let lastText = '';
+  for (let i = 0; i < 4; i++) {
+    let res: Anthropic.Message;
+    try {
+      res = await client.messages.create({ model: config.model, max_tokens: 1500, system, tools, messages });
+    } catch (e) {
+      // If web search isn't enabled on this API key, retry once without it.
+      if (tools.length > 1 && i === 0) {
+        console.warn('[assistant] retrying without web search', (e as Error).message);
+        tools.splice(1);
+        i--;
+        continue;
+      }
+      throw e;
+    }
+    const respond = res.content.find(
+      (b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name === 'respond',
+    );
+    lastText = res.content
+      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+      .map((b) => b.text)
+      .join(' ')
+      .trim() || lastText;
+    if (respond) {
+      const input = respond.input as { reply?: string; topic_mode?: string; topic_category?: string; actions?: Action[] };
+      return {
+        reply: input.reply || lastText || 'Done.',
+        topic_mode: input.topic_mode || 'none',
+        topic_category: input.topic_category || '',
+        actions: Array.isArray(input.actions) ? input.actions : [],
+      };
+    }
+    if (res.stop_reason === 'pause_turn') {
+      messages.push({ role: 'assistant', content: res.content });
+      continue;
+    }
+    // Model answered in plain text without calling respond: nudge it once.
+    messages.push({ role: 'assistant', content: res.content });
+    messages.push({ role: 'user', content: 'Now call the respond tool with that reply and any filing actions.' });
+  }
+  return { reply: lastText || "I'm having trouble thinking straight — try that again?", topic_mode: 'none', topic_category: '', actions: [] };
+}

@@ -1,0 +1,83 @@
+# Code map — every file explained
+
+> What each folder and file does, so you (or Cursor) know exactly where to make a change.
+
+## Top level
+
+| Path | What it is |
+|---|---|
+| `CLAUDE.md` | Instructions Claude Code reads first: structure, formats, rules, commands. |
+| `.claude/commands/*.md` | The slash commands (`/brief`, `/capture`, …). Each file is a plain-English prompt. |
+| `.claude/settings.json` | What Claude Code may do without asking (edit `vault/`, run sync) and what it may never do (read `.env`, commit `vault/`). |
+| `vault/` | **Your private data.** Git-ignored. |
+| `vault.example/` | Fictional demo data that ships with the template. |
+| `docs/` | These docs. Shown in the app at `/docs`. Number prefix = order. |
+| `supabase/migrations/0001_five_hq.sql` | Creates every cloud table, security rule and the new-user setup. Run once in Supabase. |
+| `scripts/` | Command-line helpers (below). |
+| `.env.example` | Every setting, explained. Copy to `.env.local`. |
+| `middleware.ts` | Runs before every request: the optional demo access code, and the login check in cloud mode. |
+| `next.config.mjs` | Makes sure `docs/` and `vault.example/` ship with the site on Vercel. |
+
+## `app/` — pages and API (Next.js App Router)
+
+| Path | What it does |
+|---|---|
+| `layout.tsx` | The frame on every page: top bar, mode switch, Local/Cloud badge, Docs/Settings links. |
+| `globals.css` | All styling: the sunny daytime theme. Colors and fonts are variables at the top. |
+| `page.tsx` | `/` → the **Command Center** (home). |
+| `lab/page.tsx` | `/lab` → the K.I.N. visual lab (state buttons, simulated voice, live mic). |
+| `[mode]/layout.tsx` | Sidebar with the mode's categories + "New category". |
+| `[mode]/page.tsx` | Mode overview: stats, K.I.N., Coming up, category cards. |
+| `[mode]/[category]/page.tsx` | Category page: tasks, notes, context, history, side K.I.N. |
+| `docs/…` | The documentation area and glossary page. |
+| `settings/page.tsx` | Setup status, voice, sharing, workspace switcher. |
+| `login/`, `auth/callback/` | Email sign-in for cloud mode. |
+| `unlock/` | Access-code page for a protected demo. |
+| `api/assistant` | **The assistant.** POST a message → reply + filed items. GET → conversation history. |
+| `api/tasks`, `api/notes`, `api/categories` | Add / tick off tasks, add notes, create categories. |
+| `api/share`, `api/workspace` | Invite/remove people; switch workspace (cloud). |
+| `api/tts` | Optional ElevenLabs voice. |
+| `api/unlock` | Checks the demo access code. |
+
+## `components/` — pieces of the screen
+
+| File | What it is |
+|---|---|
+| `CommandCenter.tsx` | The home screen: K.I.N. Core in the middle, clock/gauge, coming up, alerts, active tasks, quick actions, areas, latest notes. |
+| `KinStar.tsx` | **K.I.N.'s star visual**: one self-contained canvas component (idle dust → nebula → collapse → star), with optional test controls. |
+| `useKin.ts` | The K.I.N. "brain" in the browser: conversation, mic, voice, current state, and the live sound level for the star. |
+| `KinParts.tsx` | Shared chat log and talk bar used by the Command Center and side panels. |
+| `Assistant.tsx` | Compact K.I.N. side panel (category and mode pages) with a mini star. |
+| `voice.ts` | Speech-to-text, text-to-speech (browser or ElevenLabs), and the live loudness levels (mic and K.I.N.'s voice) that drive the star. |
+| `InfoTip.tsx` | The ⓘ button and popup. |
+| `ModeSwitch.tsx` | Personal / Business pills. |
+| `TaskList.tsx`, `NoteList.tsx` | Task checkboxes + add form; notes log + add form. |
+| `NewCategory.tsx` | Sidebar "+ New category" form. |
+| `Markdown.tsx` | Renders CONTEXT and docs (blocks raw HTML for safety). |
+| `SharePanel.tsx`, `WorkspaceSwitcher.tsx`, `VoiceSettings.tsx`, `SideLink.tsx` | Settings and navigation pieces. |
+
+## `lib/` — the logic
+
+| File | What it does |
+|---|---|
+| `config.ts` | Reads every setting from environment variables. Decides local vs cloud. |
+| `glossary.ts` | All ⓘ texts. |
+| `dashboard.ts` | Gathers everything the Command Center shows in one pass. |
+| `docs.ts` | Loads `docs/*.md`. |
+| `vault-format.ts` | Reads/writes the task, note and CONTEXT formats. |
+| `store/types.ts` | The `Store` interface: the one set of functions every screen and the assistant use. |
+| `store/file.ts` | Store for **local mode** (markdown files). |
+| `store/supabase.ts` | Store for **cloud mode** (database), including workspaces and per-mode access. |
+| `store/index.ts` | Picks the right store. |
+| `assistant/brain.ts` | **K.I.N.'s brain**: builds the context, the instructions, calls Claude, validates and carries out the filing actions, saves history. |
+| `assistant/fallback.ts` | Offline keyword filing when there's no API key. |
+| `api.ts`, `cookies.ts`, `supabase/server.ts` | Small shared helpers. |
+
+## `scripts/`
+
+| Command | File | What it does |
+|---|---|---|
+| `npm run vault:init` | `init-vault.mjs` | Creates `vault/` (demo data, or `-- --blank`). |
+| `npm run new-category -- personal/car "Car" "…"` | `new-category.mjs` | Creates a category folder. |
+| `npm run sync` | `sync.mjs` | Two-way merge `vault/` ↔ Supabase. |
+| `npm run make-template` | `make-template.mjs` | Clean public copy + privacy scan. |
