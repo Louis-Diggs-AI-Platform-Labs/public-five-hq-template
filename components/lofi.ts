@@ -232,11 +232,24 @@ export class LofiEngine {
       this.ctx = new AC();
       this.build(this.ctx);
     }
-    await this.ctx.resume();
+    // Without a prior tap, browsers keep audio suspended; don't wait on it. unlock() finishes the job.
+    this.ctx.resume().catch(() => {});
     this.nextTime = this.ctx.currentTime + 0.1;
     if (!this.timer) this.timer = setInterval(this.tick, 25);
     this.playing = true;
     this.setVolume(this.volume);
+  }
+
+  /** True once the browser actually lets sound out. */
+  get audible() {
+    return this.ctx?.state === 'running';
+  }
+
+  /** Call from inside a tap/click/key handler: browsers only allow sound to start there. */
+  unlock() {
+    if (!this.ctx || !this.playing) return Promise.resolve();
+    this.nextTime = Math.max(this.nextTime, this.ctx.currentTime + 0.05);
+    return this.ctx.resume().catch(() => {});
   }
 
   stop() {

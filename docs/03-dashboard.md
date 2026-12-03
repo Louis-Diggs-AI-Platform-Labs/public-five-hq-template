@@ -50,11 +50,11 @@ Photos, screenshots, PDFs and text files you attached when talking to K.I.N. are
 
 ## Background music (♪)
 
-Tap **♪** in the top bar, then **Play**. It's soft R&B lofi (electric-piano chords, round bass, lazy swung drums, vinyl crackle) made **live in your browser** by code, so it's original, royalty-free, needs no account or streaming, and uses almost no data.
+Music **plays softly every time you open the site**. Tap **♪** for **Stop/Play** and volume. **Stop** lasts until you leave; next visit it plays again. It's soft R&B lofi (electric-piano chords, round bass, lazy swung drums, vinyl crackle) made **live in your browser** by code, so it's original, royalty-free, needs no account or streaming, and uses almost no data.
 
-- **Volume** slider, kept low by design. Your on/off and volume are remembered on that device.
+- **Volume** slider, kept low by design and remembered on that device.
 - **It quiets itself** while you talk to K.I.N. (so the mic hears you, not the music) and dips while K.I.N. speaks.
-- Browsers only allow sound after you tap something, so if it was on last time it starts again on your first tap.
+- **Why it may wait for a tap:** every major browser blocks sound until a visitor taps, clicks or presses a key on the page (to stop noisy ads). So music starts right away where the browser allows it, and otherwise on your first tap anywhere. The ♪ button pulses while it's waiting.
 - On **iPhone**, turn off silent mode to hear it. Phones pause web audio when the screen locks or you switch apps; tap ♪ → Play to resume.
 
 ## Sidebar

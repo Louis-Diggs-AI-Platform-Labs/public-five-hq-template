@@ -27,7 +27,7 @@ export const glossary: Record<string, GlossaryItem> = {
   },
   music: {
     term: 'Background music',
-    short: 'Soft R&B lofi made live in your browser (original, royalty-free). It dips automatically while you talk or K.I.N. speaks.',
+    short: 'Soft R&B lofi made live in your browser (original, royalty-free). Plays on each visit (from your first tap); Stop lasts until you leave. Dips while you talk or K.I.N. speaks.',
     doc: 'dashboard',
   },
   dailyLimit: {
