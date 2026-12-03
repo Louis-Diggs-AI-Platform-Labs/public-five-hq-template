@@ -45,6 +45,12 @@
 | `api/files/[id]` | Opens a saved attachment after checking access (60-second signed link in cloud mode). |
 | `api/email` | "Email me": GET says if email is set up for you; POST sends a reply to your inbox (Resend). |
 | `api/cron/brief` | Daily brief email, called once a day by Vercel (`vercel.json`), protected by `CRON_SECRET`. No AI cost. |
+| `api/items` | Trackers: add / update / remove bills, countdowns, disputes, checklist steps, ideas; start a checklist from a template. |
+| `api/undo` | Reverses what one K.I.N. reply filed (permission-checked). |
+| `api/search`, `search/` | Search everything you can see. |
+| `board/` | The read-only family board. |
+| `demo/`, `demo/exit` | Start (owner hand-off or demo link) and leave demo mode. |
+| `manifest.ts` | Makes the site installable as an app (icons in `public/icons`). |
 | `api/unlock` | Checks the demo access code. |
 
 ## `components/` — pieces of the screen
@@ -60,6 +66,8 @@
 | `InfoTip.tsx` | The ⓘ button; the popup is drawn on top of the page (portal) so it's never hidden behind panels. |
 | `prepareFiles.ts` | Readies attachments in the browser: shrinks photos, makes thumbnails, checks types and sizes. |
 | `FileList.tsx` | The Files list on category pages. |
+| `Trackers.tsx` | Countdowns, Money snapshot, Bills, Credit disputes, Checklist and Idea scorecard panels. |
+| `FamilyBoard.tsx`, `SearchBox.tsx`, `InstallApp.tsx`, `DemoSettings.tsx` | Family board, search box, install button, demo controls. |
 | `lofi.ts`, `MusicToggle.tsx` | The generated R&B lofi music engine and the ♪ top-bar control. |
 | `ModeSwitch.tsx` | Personal / Business pills. |
 | `TaskList.tsx`, `NoteList.tsx` | Task checkboxes + add form; notes log + add form. |
@@ -94,7 +102,7 @@
 | `assistant/fallback.ts` | Offline keyword filing when there's no API key. |
 | `api.ts`, `cookies.ts`, `supabase/server.ts` | Small shared helpers. |
 
-Also in `lib/`: `files.ts` (attachment limits and allowed types), `email.ts` (Resend sending and who may receive).
+Also in `lib/`: `items.ts` (tracker types and the math: money snapshot, dispute dates, idea score, checklist templates), `undo.ts`, `demo.ts` (demo copies, signed demo cookie), `files.ts` (attachment limits and allowed types), `email.ts` (Resend sending and who may receive).
 
 ## `scripts/`
 

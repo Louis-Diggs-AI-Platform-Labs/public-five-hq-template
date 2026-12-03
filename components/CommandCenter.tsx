@@ -8,6 +8,8 @@ import InfoTip from './InfoTip';
 import KinStar, { type KinState } from './KinStar';
 import { KinComposer, KinLog, STATE_LABEL } from './KinParts';
 import { useKin } from './useKin';
+import { Countdowns, MoneyPanel } from './Trackers';
+import { usd } from '@/lib/items';
 
 const STAGES: { id: KinState; label: string; hint: string }[] = [
   { id: 'listening', label: 'Listening', hint: 'Nebula' },
@@ -16,10 +18,10 @@ const STAGES: { id: KinState; label: string; hint: string }[] = [
   { id: 'idle', label: 'Idle', hint: 'Star dust' },
 ];
 
-const QUICK = [
+const QUICK: { label: string; prompt: string; review?: boolean }[] = [
   { label: 'Brief me', prompt: 'Give me my brief for today: what’s overdue, what’s due this week, and the top 3 things to focus on.' },
   { label: 'What’s overdue?', prompt: 'What’s overdue right now, and what should I do about each one?' },
-  { label: 'Plan my week', prompt: 'Help me plan this week across personal and business. Suggest the 5 most important things with days.' },
+  { label: 'Weekly review', prompt: 'Let’s do my weekly review.', review: true },
   { label: 'Sort my inbox', prompt: 'Look at my inbox items and tell me where each one should go. File them if you are confident.' },
 ];
 
@@ -84,6 +86,30 @@ export default function CommandCenter({ data }: { data: DashboardData }) {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
   }, [kin.msgs, kin.interim, kin.state]);
 
+  // Morning briefing: the first visit each day, K.I.N. greets you with what matters (built from your data, no AI cost).
+  // It's shown right away and spoken on your first tap (browsers only allow speech after a tap).
+  useEffect(() => {
+    const KEY = 'five_brief_day';
+    let seen = '';
+    try {
+      seen = localStorage.getItem(KEY) || '';
+      localStorage.setItem(KEY, data.today);
+    } catch {}
+    // Opened from the app's "Talk to K.I.N." shortcut: put the cursor in the talk bar.
+    if (new URLSearchParams(window.location.search).get('talk')) (inputWrap.current?.querySelector('.kin-input input') as HTMLInputElement | null)?.focus();
+    if (seen === data.today) return;
+    kin.say(data.brief, false);
+    const speakOnTap = (e: Event) => {
+      window.removeEventListener('pointerdown', speakOnTap, true);
+      // Don't talk over someone who is reaching for the mic or the text box.
+      if ((e.target as Element)?.closest?.('.kin-composer')) return;
+      if (kin.voiceOut) kin.replay(data.brief);
+    };
+    window.addEventListener('pointerdown', speakOnTap, true);
+    return () => window.removeEventListener('pointerdown', speakOnTap, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const lastReply = [...kin.msgs].reverse().find((m) => m.role === 'assistant' && !m.error);
   const caption =
     kin.state === 'listening'
@@ -102,13 +128,22 @@ export default function CommandCenter({ data }: { data: DashboardData }) {
     router.refresh();
   }
 
-  const alerts: { tone: 'bad' | 'warn' | 'info'; text: string; href?: string; action?: string }[] = [
+  const alerts: { tone: 'bad' | 'warn' | 'info'; text: string; href?: string; action?: string; ask?: string }[] = [
     ...data.overdue.map((t) => ({
       tone: 'bad' as const,
       text: `${t.text} — was due ${fmtDue(t.due!, data.today)}`,
       href: `/${t.mode}/${t.slug}`,
       action: t.title,
     })),
+    ...data.disputes
+      .filter((d) => d.overdue)
+      .map((d) => ({ tone: 'bad' as const, text: `${d.bureau} hasn’t answered your dispute “${d.title}” in 30 days — follow up`, href: d.slug ? `/${d.mode}/${d.slug}` : '/', action: 'Open' })),
+    ...data.money.flatMap((m) =>
+      m.snap.dueSoon
+        .filter((b) => b.due <= new Date(Date.parse(data.today) + 3 * 864e5).toISOString().slice(0, 10))
+        .map((b) => ({ tone: 'warn' as const, text: `${b.payee} ${usd(b.amount)} due ${fmtDue(b.due, data.today)}` })),
+    ),
+    ...data.money.flatMap((m) => m.snap.rising.slice(0, 1).map((r) => ({ tone: 'info' as const, text: `${r.payee} went up ${usd(r.change)} (${r.pct}%) from last month — worth a call?`, action: 'Ask K.I.N.', ask: `My ${r.payee} bill went up ${usd(r.change)} from last month. How can I lower it?` }))),
     ...(data.stats.inbox ? [{ tone: 'warn' as const, text: `${data.stats.inbox} item${data.stats.inbox > 1 ? 's' : ''} in your Inbox to sort`, action: 'Sort' }] : []),
     ...(!data.aiReady ? [{ tone: 'info' as const, text: 'K.I.N. is in offline mode — add your Claude API key for full answers.', href: '/docs/setup', action: 'Fix' }] : []),
   ];
@@ -155,6 +190,8 @@ export default function CommandCenter({ data }: { data: DashboardData }) {
           )}
         </section>
 
+        <Countdowns items={data.countdowns} modes={data.modes.map((m) => m.mode)} canWrite={data.canWrite} />
+
         <section className="glass">
           <h3 className="panel-title">
             Alerts <InfoTip id="alerts" />
@@ -171,11 +208,11 @@ export default function CommandCenter({ data }: { data: DashboardData }) {
                     <Link href={a.href} className="pill">
                       {a.action}
                     </Link>
-                  ) : (
-                    <button className="pill" onClick={() => kin.send(QUICK[3].prompt)}>
+                  ) : a.action ? (
+                    <button className="pill" onClick={() => kin.send(a.ask || QUICK[3].prompt)}>
                       {a.action}
                     </button>
-                  )}
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -252,13 +289,15 @@ export default function CommandCenter({ data }: { data: DashboardData }) {
           )}
         </section>
 
+        <MoneyPanel money={data.money} />
+
         <section className="glass">
           <h3 className="panel-title">
             Quick actions <InfoTip id="quick" />
           </h3>
           <div className="quick">
             {QUICK.map((q) => (
-              <button key={q.label} className="quick-btn" onClick={() => kin.send(q.prompt)} disabled={kin.state === 'thinking'}>
+              <button key={q.label} className="quick-btn" onClick={() => kin.send(q.prompt, [], { review: q.review })} disabled={kin.state === 'thinking'}>
                 {q.label}
               </button>
             ))}
@@ -271,8 +310,8 @@ export default function CommandCenter({ data }: { data: DashboardData }) {
             >
               Capture an idea
             </button>
-            <Link className="quick-btn" href="/lab">
-              Visual lab
+            <Link className="quick-btn" href="/board">
+              Family board
             </Link>
           </div>
         </section>

@@ -36,12 +36,13 @@ export async function POST(req: Request) {
     mode?: string;
     category?: string;
     files?: unknown;
+    review?: boolean;
   };
   return withStore(async (store) => {
     const files = cleanFiles(body.files);
     const message = (body.message || '').trim().slice(0, 4000);
     if (!message && !files.length) throw new Error('Say something first.');
-    const hint = body.mode && isMode(body.mode) ? { mode: body.mode, category: body.category } : undefined;
+    const hint = { ...(body.mode && isMode(body.mode) ? { mode: body.mode, category: body.category } : {}), review: body.review === true };
     return runAssistant(store, message, Array.isArray(body.history) ? body.history : [], hint, files);
   });
 }

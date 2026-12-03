@@ -19,6 +19,61 @@ export const glossary: Record<string, GlossaryItem> = {
       'Knowledge · Insight · Next-steps. Your assistant: talk or type about anything; it answers and files tasks, notes and ideas into the right place on its own.',
     doc: 'assistant',
   },
+  countdowns: {
+    term: 'Countdowns',
+    short: 'Days until the big things: trips, closing day, launches, birthdays. Tell K.I.N. (“beach trip June 3”) or tap + Add.',
+    doc: 'trackers',
+  },
+  money: {
+    term: 'Money snapshot',
+    short: 'Bills you send K.I.N. (photo or typed) added up by month. It flags any bill that went up from last month and bills due this week.',
+    doc: 'trackers',
+  },
+  disputes: {
+    term: 'Credit disputes',
+    short: 'Log each dispute and the date you sent it. Bureaus generally have 30 days to investigate; you get an alert if there’s no answer by then.',
+    doc: 'trackers',
+  },
+  checklist: {
+    term: 'Checklist',
+    short: 'Step-by-step progress for a big goal (home buying, credit repair, a trip). Tick steps here or just tell K.I.N. what you finished.',
+    doc: 'trackers',
+  },
+  ideaScore: {
+    term: 'Idea scorecard',
+    short: 'K.I.N. scores each business idea 1–5 on impact, effort and cost and ranks them (0–100). Impact counts double; low effort and cost score higher.',
+    doc: 'trackers',
+  },
+  board: {
+    term: 'Family board',
+    short: 'A big, read-only screen for a kitchen tablet or TV: today, countdowns, this week and progress. Personal side only; refreshes itself.',
+    doc: 'trackers',
+  },
+  search: {
+    term: 'Search',
+    short: 'Finds anything saved: tasks, notes, files, trackers, categories and your conversations with K.I.N.',
+    doc: 'dashboard',
+  },
+  costSplit: {
+    term: 'Personal vs Business cost',
+    short: 'Claude cost split by which side each message was about, so business spend can be tracked separately (e.g. for your company’s books).',
+    doc: 'costs',
+  },
+  installApp: {
+    term: 'Install as an app',
+    short: 'Adds F.I.V.E. HQ to your home screen or dock so it opens full screen like an app. Free; it’s the same website.',
+    doc: 'dashboard',
+  },
+  demoMode: {
+    term: 'Demo mode',
+    short: 'Shows sample data for an imaginary family and business, never yours. Use it to show F.I.V.E. HQ to friends or business contacts.',
+    doc: 'demo',
+  },
+  undo: {
+    term: 'Undo',
+    short: 'Removes what K.I.N. just filed from that reply (tasks, notes, trackers, saved files). New categories stay.',
+    doc: 'assistant',
+  },
   attachments: {
     term: 'Attachments',
     short:

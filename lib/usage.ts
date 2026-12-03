@@ -3,10 +3,16 @@ import type { UsageEntry, UsageSummary } from './store/types';
 /** Adds up usage rows into the summary shown in Settings. */
 export function summarize(rows: UsageEntry[], since: string): UsageSummary {
   const by = new Map<string, { model: string; messages: number; costUsd: number }>();
-  const sum: UsageSummary = { since, messages: 0, inputTokens: 0, outputTokens: 0, webSearches: 0, voiceCharacters: 0, costUsd: 0, byModel: [] };
+  const byMode = new Map<string, { mode: UsageSummary['byMode'][number]['mode']; messages: number; costUsd: number }>();
+  const sum: UsageSummary = { since, messages: 0, inputTokens: 0, outputTokens: 0, webSearches: 0, voiceCharacters: 0, costUsd: 0, byModel: [], byMode: [] };
   for (const r of rows) {
     if (r.at < since) continue;
     sum.costUsd += Number(r.costUsd) || 0;
+    const mk = r.mode || 'general';
+    const bm = byMode.get(mk) || { mode: mk, messages: 0, costUsd: 0 };
+    bm.costUsd += Number(r.costUsd) || 0;
+    if (r.kind !== 'voice') bm.messages++;
+    byMode.set(mk, bm);
     if (r.kind === 'voice') {
       sum.voiceCharacters += r.characters || 0;
       continue;
@@ -22,6 +28,8 @@ export function summarize(rows: UsageEntry[], since: string): UsageSummary {
     by.set(k, b);
   }
   sum.byModel = [...by.values()].sort((a, b) => b.costUsd - a.costUsd);
+  const order = { personal: 0, business: 1, general: 2 } as const;
+  sum.byMode = [...byMode.values()].sort((a, b) => order[a.mode] - order[b.mode]);
   return sum;
 }
 

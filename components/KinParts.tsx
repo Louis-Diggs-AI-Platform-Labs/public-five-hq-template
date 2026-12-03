@@ -52,6 +52,14 @@ function ReplyActions({ kin, m }: { kin: Kin; m: KinMsg }) {
   const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
   return (
     <span className="reply-actions">
+      {!!m.undo?.length &&
+        (m.undone ? (
+          <span className="chip undone">Undone</span>
+        ) : (
+          <button className="link-btn undo-btn" onClick={async () => flash(await kin.undo(kin.msgs.indexOf(m)))} title="Remove what K.I.N. just filed">
+            ↶ undo
+          </button>
+        ))}
       <button className="link-btn" onClick={() => kin.replay(m.text)} aria-label="Play this reply">
         ▶ play
       </button>
@@ -96,14 +104,14 @@ export const KinLog = forwardRef<HTMLDivElement, { kin: Kin; greeting: string; l
             </div>
           )}
           {m.text && <p>{m.text}</p>}
-          {m.role === 'assistant' && !m.error && (
+          {m.role === 'assistant' && !m.error && !m.local && (
             <div className="bubble-meta">
               {m.topic && (
                 <Link className="chip topic" href={`/${m.topic.mode}/${m.topic.category}`}>
                   Saved to {m.topic.mode === 'personal' ? 'Personal' : 'Business'} › {m.topic.title}
                 </Link>
               )}
-              {m.filed?.map((f, j) =>
+              {!m.undone && m.filed?.map((f, j) =>
                 f.href ? (
                   <Link key={j} className="chip filed" href={f.href}>
                     {f.label}

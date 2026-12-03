@@ -47,6 +47,12 @@ Math for Haiku: 4,000 × $0.10 / 1,000,000 + 300 × $0.50 / 1,000,000 = $0.0004 
 
 **Attachments:** Claude reads images in 28×28-pixel patches, one token per patch. A full-size photo is capped at about **1,600 tokens on standard models** and about **4,800 on high-resolution models**, whichever tier your model is in (see Anthropic's Vision page). On Haiku that's roughly **$0.0002–$0.0005 per photo**; on Sonnet roughly **$0.003–$0.01**. Each PDF page costs its text plus an image of the page, so a few-page PDF is usually a few thousand tokens. The cost chip on each reply shows the real number.
 
+**Personal vs Business:** Settings → K.I.N.'s brain shows this month's cost split by which side each message was about (Personal, Business, or general chat). Useful for keeping business AI spend on your company's books. Messages before this update count as "General".
+
+**Demo visitors:** each gets a few K.I.N. answers on your key (default 15, cheapest model, no web search), with a cap of 100 a day for all demos together. That's about a cent per visitor. Everything else in the demo is free.
+
+**Free features:** the morning briefing, money totals, countdowns, dispute dates, checklists, idea ranking, family board, search, undo and the daily brief email don't use AI. Only K.I.N.'s replies (including scoring an idea or a weekly review) do.
+
 **Shared people:** messages sent by people you share with are billed to the owner's Claude account (the key belongs to the owner's deployment). Settings → Usage shows the total for everyone.
 
 ## How the app keeps this transparent

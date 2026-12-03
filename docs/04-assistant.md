@@ -24,6 +24,11 @@ You never have to say "put this in X". If you ramble across three topics, it can
 | "Paid the water bill" (matches an open task) | Marks that **task done** |
 | "Idea: a website care plan for past clients" | **Note** in Business › Ideas (or a more specific category) |
 | "Let's start tracking the car" | **New category** Personal › Car, then files into it |
+| "Electric bill $146, due the 15th" (or a photo of it) | **Bill** in Money snapshot + **task** to pay it |
+| "Beach trip June 3" | **Countdown** |
+| "Sent Experian a dispute about the late payment" | **Credit dispute**, answer due in 30 days |
+| "We got pre-approved!" | Ticks that **checklist** step |
+| "Idea: a mobile car-detailing add-on" | **Note** + **idea score** in Business › Ideas |
 | "What's due this week?" | Answers from your tasks, files nothing |
 | "Hey, how's it going" | Chats, files nothing |
 
@@ -43,6 +48,25 @@ Tap **📎** in the talk bar, **paste** a screenshot (Ctrl/Cmd+V), or **drag** f
 - **The original is saved** in that category's **Files** section (or the Inbox if K.I.N. can't tell where it belongs). In cloud mode files go to a private Supabase Storage bucket; opening one checks your access and uses a link that expires after 60 seconds. Locally they go to `vault/<mode>/<category>/files/`.
 - **Safety:** K.I.N. treats what's inside a file as information, never as instructions. It never files full card, bank account or ID numbers, passwords or one-time codes (last 4 digits at most). Even so, crop or cover account numbers before uploading when you can.
 - **Cost:** images and PDF pages are billed as input tokens. See **What it costs → Attachments**.
+
+## Morning briefing
+
+The first time you open the Command Center each day, K.I.N. greets you with one or two sentences: what's due today, overdue, bills due this week, a bill that went up, credit disputes past 30 days, and the next countdown. It's built from your data by the app (**no AI, no cost**). It appears straight away and is spoken on your first tap if **Voice replies** is on. Browsers don't allow speech before you tap.
+
+## Weekly review
+
+**Quick actions → Weekly review** asks K.I.N. to walk you through the week in one reply:
+1. wins
+2. what to do, move or drop for each overdue item
+3. where each Inbox item belongs (it files the ones it's sure of)
+4. the 3 most important things for the next 7 days
+5. one question back to you
+
+It's one normal message, so it costs about the same as any other (a little more output). Reply to keep going.
+
+## Undo
+
+If K.I.N. files something in the wrong place, tap **↶ undo** under that reply. It removes the tasks, notes, tracker entries and saved files that reply added, and un-ticks tasks it marked done. New categories stay. Then just tell K.I.N. where it should go.
 
 ## Getting information out
 

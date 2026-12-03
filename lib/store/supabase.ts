@@ -5,7 +5,7 @@ import { MODES, type Mode, today } from '../config';
 import { withDefaults } from '../settings';
 import { summarize } from '../usage';
 import { supabaseServer } from '../supabase/server';
-import type { Attachment, Category, CategorySummary, LogEntry, Store, Task, UsageEntry, Workspace } from './types';
+import type { Attachment, Category, CategorySummary, Item, LogEntry, SearchHit, Store, Task, UsageEntry, Workspace } from './types';
 import { safeName } from '../files';
 import { hasAdmin, supabaseAdmin } from '../supabase/admin';
 
@@ -49,6 +49,21 @@ function counts(tasks: { done: boolean; due?: string | null }[], tz?: string) {
     openTasks: open.length,
     overdue: open.filter((x) => x.due && x.due < t).length,
     dueSoon: open.filter((x) => x.due && x.due >= t && x.due <= week).length,
+  };
+}
+
+function toItem(r: Row): Item {
+  return {
+    id: r.id,
+    kind: r.kind,
+    mode: r.mode,
+    category: r.category,
+    title: r.title,
+    date: r.date,
+    amount: r.amount === null ? null : Number(r.amount),
+    status: r.status,
+    data: r.data || {},
+    createdAt: r.created_at,
   };
 }
 
@@ -217,12 +232,13 @@ export async function supabaseStore(): Promise<Store> {
         web_searches: e.webSearches,
         characters: e.characters,
         cost_usd: e.costUsd,
+        mode: e.mode || null,
       });
     },
     async usageSummary(since) {
       const { data } = await sb
         .from('usage')
-        .select('at, kind, model, input_tokens, output_tokens, web_searches, characters, cost_usd')
+        .select('*')
         .eq('workspace_id', ws.id)
         .gte('at', since)
         .limit(10000);
@@ -235,6 +251,7 @@ export async function supabaseStore(): Promise<Store> {
         webSearches: r.web_searches,
         characters: r.characters,
         costUsd: Number(r.cost_usd),
+        mode: r.mode ?? null, // column added in 0004
       }));
       return summarize(rows, since);
     },
@@ -287,6 +304,79 @@ export async function supabaseStore(): Promise<Store> {
       const signed = await supabaseAdmin().storage.from('attachments').createSignedUrl(data.path, 60, { download: data.name });
       if (signed.error) return null;
       return { name: data.name, mime: data.mime, url: signed.data.signedUrl };
+    },
+    async deleteAttachment(id) {
+      const { data } = await sb.from('attachments').select('path').eq('id', id).maybeSingle();
+      const { error } = await sb.from('attachments').delete().eq('id', id);
+      if (error) throw error;
+      if (data?.path && hasAdmin()) await supabaseAdmin().storage.from('attachments').remove([data.path]);
+    },
+    async deleteTask(_m, _s, id) {
+      const { error } = await sb.from('tasks').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async deleteNote(_m, _s, id) {
+      const { error } = await sb.from('notes').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async listItems(f = {}) {
+      let q = sb.from('items').select('*').eq('workspace_id', ws.id).order('date', { ascending: true, nullsFirst: false }).order('created_at').limit(f.limit ?? 500);
+      if (f.kind) q = q.eq('kind', f.kind);
+      if (f.mode) q = q.eq('mode', f.mode);
+      if (f.category !== undefined) q = f.category === null ? q.is('category', null) : q.eq('category', f.category);
+      const { data, error } = await q;
+      if (error) return []; // table not installed yet (before 0004)
+      return (data || []).map(toItem);
+    },
+    async addItem(n) {
+      const { data, error } = await sb
+        .from('items')
+        .insert({ workspace_id: ws.id, kind: n.kind, mode: n.mode, category: n.category, title: n.title, date: n.date, amount: n.amount, status: n.status, data: n.data, created_by: userId })
+        .select('*')
+        .single();
+      if (error) throw new Error(error.message.includes('items') ? 'Run the latest database update (Setup) to use trackers.' : error.message);
+      return toItem(data);
+    },
+    async updateItem(id, patch) {
+      let data = patch.data;
+      if (data) {
+        const cur = await sb.from('items').select('data').eq('id', id).maybeSingle();
+        data = { ...(cur.data?.data || {}), ...data };
+      }
+      const { data: row, error } = await sb.from('items').update({ ...patch, ...(data ? { data } : {}) }).eq('id', id).select('*').maybeSingle();
+      if (error) throw error;
+      return row ? toItem(row) : null;
+    },
+    async deleteItem(id) {
+      const { error } = await sb.from('items').delete().eq('id', id);
+      if (error) throw error;
+    },
+    async search(q) {
+      const needle = q.trim().replace(/[%_\\]/g, (c) => '\\' + c).slice(0, 80);
+      if (needle.length < 2) return [];
+      const like = `%${needle}%`;
+      const [cats, tasks, notes, files, items, msgs] = await Promise.all([
+        sb.from('categories').select('id, mode, slug, title, summary').eq('workspace_id', ws.id).neq('slug', '_mode'),
+        sb.from('tasks').select('text, done, due, mode, category_id').eq('workspace_id', ws.id).ilike('text', like).limit(30),
+        sb.from('notes').select('text, date, mode, category_id').eq('workspace_id', ws.id).ilike('text', like).limit(30),
+        sb.from('attachments').select('id, name, summary, created_at, mode').eq('workspace_id', ws.id).or(`name.ilike.${JSON.stringify(like)},summary.ilike.${JSON.stringify(like)}`).limit(20),
+        sb.from('items').select('*').eq('workspace_id', ws.id).ilike('title', like).limit(20),
+        sb.from('messages').select('role, text, mode, category, created_at').eq('workspace_id', ws.id).ilike('text', like).order('created_at', { ascending: false }).limit(20),
+      ]);
+      const byId = new Map((cats.data || []).map((c: Row) => [c.id, c]));
+      const href = (catId: string) => {
+        const c = byId.get(catId);
+        return c ? `/${c.mode}/${c.slug}` : '/';
+      };
+      const low = q.trim().toLowerCase();
+      const hits: SearchHit[] = [];
+      (cats.data || []).filter((c: Row) => `${c.title} ${c.summary}`.toLowerCase().includes(low)).forEach((c: Row) => hits.push({ type: 'category', title: c.title, detail: c.summary, href: `/${c.mode}/${c.slug}`, mode: c.mode }));
+      (tasks.data || []).forEach((t: Row) => hits.push({ type: 'task', title: t.text, detail: `${byId.get(t.category_id)?.title || ''}${t.done ? ' · done' : ''}`, date: t.due || undefined, href: href(t.category_id), mode: t.mode }));
+      (notes.data || []).forEach((n: Row) => hits.push({ type: 'note', title: n.text, detail: byId.get(n.category_id)?.title, date: n.date, href: href(n.category_id), mode: n.mode }));
+      (files.data || []).forEach((f: Row) => hits.push({ type: 'file', title: f.name, detail: f.summary, date: String(f.created_at).slice(0, 10), href: `/api/files/${f.id}`, mode: f.mode }));
+      (items.data || []).forEach((i: Row) => hits.push({ type: 'item', title: i.title, detail: i.kind, date: i.date || undefined, href: i.category ? `/${i.mode}/${i.category}` : '/', mode: i.mode }));
+      (msgs.data || []).forEach((m: Row) => hits.push({ type: 'chat', title: String(m.text).slice(0, 160), detail: m.role === 'user' ? 'You said' : 'K.I.N. said', date: String(m.created_at).slice(0, 10), href: m.mode && m.category ? `/${m.mode}/${m.category}` : '/', mode: m.mode }));
+      return hits;
     },
     async me() {
       const meta = (user.user_metadata || {}) as { name?: string };

@@ -143,6 +143,21 @@ export default function BrainSettings({ aiReady }: { aiReady: boolean }) {
               <dd>{formatUsd(usage.costUsd)}</dd>
             </div>
           </dl>
+          <h4>
+            Personal vs Business <InfoTip id="costSplit" />
+          </h4>
+          <dl className="usage-grid split">
+            {(['personal', 'business', 'general'] as const).map((k) => {
+              const row = usage.byMode?.find((b) => b.mode === k);
+              return (
+                <div key={k} className={`m-${k}`}>
+                  <dt>{k === 'personal' ? 'Personal' : k === 'business' ? 'Business' : 'General / not filed'}</dt>
+                  <dd>{formatUsd(row?.costUsd || 0)}</dd>
+                  <span className="small muted">{row?.messages || 0} messages</span>
+                </div>
+              );
+            })}
+          </dl>
           {usage.byModel.length > 1 && (
             <p className="small muted">
               {usage.byModel.map((b) => `${b.model}: ${b.messages} messages, ${formatUsd(b.costUsd)}`).join(' · ')}

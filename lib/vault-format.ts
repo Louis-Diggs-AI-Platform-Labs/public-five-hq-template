@@ -101,3 +101,27 @@ export function slugify(s: string) {
 export function isBlankContext(body: string) {
   return !body.replace(/^#+ .*$/gm, '').replace(/^\s*-\s*$/gm, '').trim();
 }
+
+/** Remove one task line by id (used by Undo). */
+export function removeTaskFromMarkdown(md: string, id: string): string {
+  const seen = new Map<string, number>();
+  return md
+    .split('\n')
+    .filter((line) => {
+      const m = line.match(TASK_RE);
+      if (!m) return true;
+      const base = lineId(m[2]);
+      const n = seen.get(base) ?? 0;
+      seen.set(base, n + 1);
+      return (n ? `${base}-${n}` : base) !== id;
+    })
+    .join('\n');
+}
+
+/** Remove one note line by id (used by Undo). */
+export function removeNoteFromMarkdown(md: string, id: string): string {
+  return md
+    .split('\n')
+    .filter((line, i) => !(NOTE_RE.test(line) && lineId(line, i) === id))
+    .join('\n');
+}

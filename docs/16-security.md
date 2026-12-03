@@ -16,6 +16,8 @@
 | **Safe file handling** | Only photos, PDFs and text files are accepted, with size limits; file names are cleaned; K.I.N. treats file contents as information, never as instructions. |
 | **Sensitive numbers** | K.I.N. is told never to file full card, bank account, routing or ID numbers, passwords or one-time codes (last 4 digits at most). |
 | **Browser protections** | Security headers stop the site being embedded in other pages, limit the mic/camera to your own site, and block content-type tricks. Content you or others write is shown as text, never run as code. |
+| **Demo mode isolation** | Demo visitors only ever get sample data. Settings, people, email, voice keys and exports are blocked for them. Handing over your phone signs you out first. Demo links can be replaced or turned off any time, and demo K.I.N. use is capped. |
+| **Undo is permission-checked** | Undo goes through the same permission checks as any edit, so view-only people can't remove anything. |
 | **Sign out per device** | Signing out on one device doesn't affect your others; it also clears K.I.N.'s chat from that screen. |
 
 ## Your checklist

@@ -16,6 +16,9 @@ export interface KinMsg {
   offline?: boolean;
   error?: boolean;
   usage?: { model: string; inputTokens: number; outputTokens: number; webSearches: number; costUsd: number | null };
+  undo?: unknown[]; // reverse operations for the Undo chip
+  undone?: boolean;
+  local?: boolean; // shown on this screen only (e.g. the morning briefing), not sent as history
 }
 
 const CHAT_KEY = 'five_chat';
@@ -125,10 +128,10 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
   const stopListening = useCallback(() => recRef.current?.stop(), []);
 
   const send = useCallback(
-    async (text: string, files: PreparedFile[] = []) => {
+    async (text: string, files: PreparedFile[] = [], extra: { review?: boolean } = {}) => {
       const t = text.trim();
       if (!t && !files.length) return;
-      const history = msgs.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text }));
+      const history = msgs.filter((m) => !m.error && !m.local).map((m) => ({ role: m.role, text: m.text }));
       setMsgs((m) => [...m, { role: 'user', text: t, files: files.length ? files.map((f) => ({ name: f.name, thumb: f.thumb })) : undefined }]);
       setState('thinking');
       try {
@@ -141,11 +144,12 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
             mode: opts.mode,
             category: opts.category,
             files: files.map(({ name, mime, data, text }) => ({ name, mime, data, text })),
+            review: extra.review || undefined,
           }),
         });
         const d = await r.json().catch(() => ({ error: r.status === 413 ? 'Those files are too big to send. Try fewer or smaller files.' : 'Request failed' }));
         if (!r.ok) throw new Error(d.error || 'Request failed');
-        setMsgs((m) => [...m, { role: 'assistant', text: d.reply, filed: d.filed, topic: d.topic, offline: d.offline, usage: d.usage }]);
+        setMsgs((m) => [...m, { role: 'assistant', text: d.reply, filed: d.filed, topic: d.topic, offline: d.offline, usage: d.usage, undo: d.undo }]);
         if (d.filed?.length) router.refresh();
         if (voiceOut) {
           setState('speaking');
@@ -160,6 +164,34 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
     [msgs, opts.mode, opts.category, voiceOut, premium, router, listen],
   );
   sendRef.current = send;
+
+  /** Reverse everything one reply filed. */
+  const undo = useCallback(
+    async (index: number) => {
+      const m = msgs[index];
+      if (!m?.undo?.length || m.undone) return 'Nothing to undo';
+      const r = await fetch('/api/undo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: m.undo }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) return d.error || 'Undo failed';
+      setMsgs((all) => all.map((x, i) => (i === index ? { ...x, undone: true } : x)));
+      router.refresh();
+      return 'Undone';
+    },
+    [msgs, router],
+  );
+
+  /** Show a K.I.N. line on this screen only (and optionally say it), without calling Claude. */
+  const say = useCallback(
+    async (text: string, speakIt: boolean) => {
+      setMsgs((m) => [...m, { role: 'assistant', text, local: true }]);
+      if (speakIt && voiceOut) {
+        setState('speaking');
+        await speak(text, premium);
+        setState('idle');
+      }
+    },
+    [voiceOut, premium],
+  );
 
   const replay = useCallback(
     async (text: string) => {
@@ -182,6 +214,6 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
 
   return {
     msgs, interim, state, send, listen, stopListening, stop, replay, clear,
-    voiceOut, setVoiceOut, handsFree, setHandsFree, micOk, premium, getLevel, emailOn,
+    voiceOut, setVoiceOut, handsFree, setHandsFree, micOk, premium, getLevel, emailOn, undo, say,
   };
 }

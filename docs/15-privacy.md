@@ -31,6 +31,7 @@ Nothing is sent to any analytics, advertising or tracking service. The app has n
 
 - Your Claude and ElevenLabs keys, and Supabase's server key, live only in Vercel's environment variables and are used only on the server. They are never sent to the browser or written into the code.
 - The server key is used only on the server, for: first-run setup; owner actions in Settings → People (each request checks you're the owner first); storing attachments and making 60-second links to them (after the database confirms you can see that file); and the daily brief email.
+- **Demo mode** never loads your data: demo visitors get a separate copy of the sample data, stored temporarily on the server and deleted within a day. Their K.I.N. messages go to Anthropic like anyone's.
 - The background music is generated in your browser and sends nothing anywhere.
 - Never commit keys to GitHub. Keys found in public repos are often disabled automatically by the provider.
 

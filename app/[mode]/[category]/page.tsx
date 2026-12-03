@@ -6,6 +6,8 @@ import FileList from '@/components/FileList';
 import Markdown from '@/components/Markdown';
 import NoteList from '@/components/NoteList';
 import TaskList from '@/components/TaskList';
+import { BillsPanel, Checklist, DisputeTracker, IdeaScorecard } from '@/components/Trackers';
+import { guessTemplate } from '@/lib/items';
 import { config, modeLabel, today, type Mode } from '@/lib/config';
 import { requireStore } from '@/lib/store';
 import { isBlankContext } from '@/lib/vault-format';
@@ -21,6 +23,15 @@ export default async function CategoryPage({ params }: { params: Promise<{ mode:
   const log = await store.readLog({ mode, category, limit: 20 });
   const files = await store.listAttachments({ mode, category, limit: 30 }).catch(() => []);
   const hasContext = !isBlankContext(cat.context);
+  const t = today(settings.timezone);
+  const items = await store.listItems({ mode, category }).catch(() => []);
+  const of = (k: string) => items.filter((i) => i.kind === k);
+  // Show a tracker when it has data, or when the category's name suggests it.
+  const showBills = of('bill').length > 0 || /bill|home|utilit|expense|money|finance/.test(category);
+  const showDisputes = of('dispute').length > 0 || /credit/.test(category);
+  const template = guessTemplate(category);
+  const showChecklist = of('step').length > 0 || !!template;
+  const showIdeas = of('idea').length > 0 || (mode === 'business' && /idea/.test(category));
 
   return (
     <div className="category">
@@ -40,8 +51,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ mode:
             <h3>
               Tasks <InfoTip id="tasks" />
             </h3>
-            <TaskList mode={mode} category={category} tasks={cat.tasks} today={today(settings.timezone)} canWrite={canWrite} />
+            <TaskList mode={mode} category={category} tasks={cat.tasks} today={t} canWrite={canWrite} />
           </section>
+
+          {showChecklist && <Checklist steps={of('step')} mode={mode} category={category} canWrite={canWrite} suggested={template} />}
+          {showDisputes && <DisputeTracker items={of('dispute')} mode={mode} category={category} canWrite={canWrite} today={t} />}
+          {showBills && <BillsPanel bills={of('bill')} mode={mode} category={category} canWrite={canWrite} />}
+          {showIdeas && <IdeaScorecard ideas={of('idea')} canWrite={canWrite} />}
 
           <section className="panel">
             <h3>

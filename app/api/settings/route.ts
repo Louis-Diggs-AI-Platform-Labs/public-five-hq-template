@@ -4,11 +4,12 @@ import { cleanSettings } from '@/lib/settings';
 import { monthStart } from '@/lib/usage';
 
 export async function GET() {
-  return withStore(async (store) => ({
-    settings: await store.getSettings(),
-    me: await store.me(),
-    usage: await store.usageSummary(monthStart()),
-  }));
+  return withStore(async (store) => {
+    const me = await store.me();
+    const settings = await store.getSettings();
+    // The demo link's secret is only for the owner's eyes.
+    return { settings: me.isOwner ? settings : { ...settings, demoCode: '' }, me, usage: await store.usageSummary(monthStart()) };
+  });
 }
 
 export async function POST(req: Request) {

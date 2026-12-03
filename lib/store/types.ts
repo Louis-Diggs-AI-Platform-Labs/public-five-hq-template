@@ -1,5 +1,7 @@
 import type { Mode } from '../config';
 import type { AppSettings } from '../settings';
+import type { Item, ItemKind, NewItem } from '../items';
+export type { Item, ItemKind, NewItem } from '../items';
 
 export interface Task {
   id: string;
@@ -47,6 +49,7 @@ export interface UsageEntry {
   webSearches: number;
   characters: number;
   costUsd: number;
+  mode?: Mode | null; // which side the message was about (for separate Personal / Business costs)
 }
 
 export interface UsageSummary {
@@ -58,6 +61,16 @@ export interface UsageSummary {
   voiceCharacters: number;
   costUsd: number;
   byModel: { model: string; messages: number; costUsd: number }[];
+  byMode: { mode: Mode | 'general'; messages: number; costUsd: number }[];
+}
+
+export interface SearchHit {
+  type: 'task' | 'note' | 'file' | 'chat' | 'item' | 'category';
+  title: string;
+  detail?: string;
+  date?: string;
+  href: string;
+  mode?: Mode | null;
 }
 
 export interface Attachment {
@@ -84,6 +97,8 @@ export interface Me {
   name: string;
   email: string;
   isOwner: boolean;
+  /** A demo visitor looking at sample data. */
+  demo?: boolean;
 }
 
 export interface Workspace {
@@ -126,6 +141,17 @@ export interface Store {
   messagesToday(): Promise<number>;
   saveAttachment(a: NewAttachment): Promise<Attachment>;
   listAttachments(filter: { mode?: Mode | null; category?: string | null; limit?: number }): Promise<Attachment[]>;
+  deleteAttachment(id: string): Promise<void>;
+  /** For Undo. */
+  deleteTask(mode: Mode, slug: string, id: string): Promise<void>;
+  deleteNote(mode: Mode, slug: string, id: string): Promise<void>;
+  /** Trackers: bills, countdowns, disputes, checklist steps, ideas. */
+  listItems(filter?: { kind?: ItemKind; mode?: Mode; category?: string | null; limit?: number }): Promise<Item[]>;
+  addItem(item: NewItem): Promise<Item>;
+  updateItem(id: string, patch: Partial<Pick<Item, 'title' | 'date' | 'amount' | 'status' | 'data' | 'category'>>): Promise<Item | null>;
+  deleteItem(id: string): Promise<void>;
+  /** Search tasks, notes, files, trackers, categories and your chats. */
+  search(q: string): Promise<SearchHit[]>;
   /** Returns a short-lived URL (cloud) or the bytes (local). */
   openAttachment(id: string): Promise<{ name: string; mime: string; url?: string; bytes?: Buffer } | null>;
 }

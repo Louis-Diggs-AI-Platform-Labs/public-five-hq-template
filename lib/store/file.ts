@@ -13,9 +13,11 @@ import {
   parseContext,
   parseNotes,
   parseTasks,
+  removeNoteFromMarkdown,
+  removeTaskFromMarkdown,
   toggleTaskInMarkdown,
 } from '../vault-format';
-import type { Attachment, Category, CategorySummary, LogEntry, Note, Store, Task, UsageEntry } from './types';
+import type { Attachment, Category, CategorySummary, Item, LogEntry, Note, SearchHit, Store, Task, UsageEntry } from './types';
 import { safeName } from '../files';
 
 const ROOT = process.cwd();
@@ -37,7 +39,7 @@ async function copyDir(src: string, dest: string) {
  *  - otherwise vault/ is created from vault.example/ (demo data) on first run
  *  - on Vercel (read-only disk) a scratch copy in /tmp is used; it resets on redeploy
  */
-async function vaultRoot(): Promise<string> {
+async function defaultRoot(): Promise<string> {
   if (resolvedRoot) return resolvedRoot;
   const real = process.env.FIVE_VAULT_DIR || path.join(ROOT, 'vault');
   if (existsSync(real)) return (resolvedRoot = real);
@@ -62,9 +64,9 @@ async function appendLine(file: string, header: string, line: string) {
   await fs.writeFile(file, base + line + '\n');
 }
 
-async function readSettings(): Promise<AppSettings> {
+async function readSettingsAt(root: string): Promise<AppSettings> {
   try {
-    return withDefaults(JSON.parse(await read(path.join(await vaultRoot(), 'settings.json')) || '{}'));
+    return withDefaults(JSON.parse(await read(path.join(root, 'settings.json')) || '{}'));
   } catch {
     return withDefaults({});
   }
@@ -81,13 +83,14 @@ function counts(tasks: Task[], tz?: string) {
   };
 }
 
-async function loadCategory(mode: Mode, slug: string): Promise<Category | null> {
-  const dir = path.join(await vaultRoot(), mode, slug);
+async function loadCategoryAt(root: string, mode: Mode, slug: string): Promise<Category | null> {
+  if (!/^[a-z0-9-]+$/.test(slug)) return null;
+  const dir = path.join(root, mode, slug);
   if (!existsSync(dir)) return null;
   const ctx = parseContext(await read(path.join(dir, 'CONTEXT.md')), slug);
   const tasks = parseTasks(await read(path.join(dir, 'tasks.md')));
   const notes = parseNotes(await read(path.join(dir, 'notes.md')));
-  const tz = (await readSettings()).timezone;
+  const tz = (await readSettingsAt(root)).timezone;
   return {
     mode,
     slug,
@@ -100,7 +103,38 @@ async function loadCategory(mode: Mode, slug: string): Promise<Category | null> 
   };
 }
 
-export function fileStore(): Store {
+function readJsonl<T>(raw: string): T[] {
+  return raw.split('\n').filter(Boolean).flatMap((l) => {
+    try {
+      return [JSON.parse(l) as T];
+    } catch {
+      return [];
+    }
+  });
+}
+
+export interface FileStoreOptions {
+  /** Use another folder (demo mode uses a private copy of the sample data). */
+  root?: string;
+  /** Demo visitor: name shown and a message cap. */
+  demo?: { name: string; messageCap: number; dailyTotal: number; usedByAllDemos: () => Promise<number> };
+}
+
+export function fileStore(opts: FileStoreOptions = {}): Store {
+  const vaultRoot = async () => opts.root || defaultRoot();
+  const readSettings = async (): Promise<AppSettings> => {
+    const s = await readSettingsAt(await vaultRoot());
+    // Demo visitors: cheapest model, no web search, capped messages.
+    return opts.demo ? { ...s, ownerName: opts.demo.name, model: 'claude-haiku-5-5', webSearch: false, messagesPerDay: opts.demo.messageCap || 0, demoCode: '' } : s;
+  };
+  const loadCategory = async (mode: Mode, slug: string) => loadCategoryAt(await vaultRoot(), mode, slug);
+  const itemsFile = async () => path.join(await vaultRoot(), 'items.jsonl');
+  const readItems = async () => readJsonl<Item>(await read(await itemsFile()));
+  const writeItems = async (items: Item[]) => fs.writeFile(await itemsFile(), items.map((i) => JSON.stringify(i)).join('\n') + (items.length ? '\n' : ''));
+  const catFile = async (mode: Mode, slug: string, f: string) => {
+    if (!/^[a-z0-9-]+$/.test(slug)) throw new Error('Bad category');
+    return path.join(await vaultRoot(), mode, slug, f);
+  };
   return {
     kind: 'local',
     async allowedModes() {
@@ -207,11 +241,81 @@ export function fileStore(): Store {
       return summarize(rows, since);
     },
     async me() {
+      if (opts.demo) return { name: opts.demo.name, email: '', isOwner: false, demo: true };
       const s = await readSettings();
       return { name: s.ownerName || config.ownerName, email: '', isOwner: true };
     },
     async messagesToday() {
-      return 0; // local mode = just you, on your own computer: no daily limit
+      if (!opts.demo) return 0; // local mode = just you, on your own computer: no daily limit
+      // All demo visitors share a daily total too, so a shared link can't run up the owner's bill.
+      if ((await opts.demo.usedByAllDemos()) >= opts.demo.dailyTotal) return Number.MAX_SAFE_INTEGER;
+      const since = new Date(Date.now() - 24 * 3600e3).toISOString();
+      return readJsonl<UsageEntry>(await read(path.join(await vaultRoot(), 'usage.jsonl'))).filter((u) => u.kind === 'assistant' && u.at >= since).length;
+    },
+    async deleteTask(mode, slug, id) {
+      const file = await catFile(mode, slug, 'tasks.md');
+      await fs.writeFile(file, removeTaskFromMarkdown(await read(file), id));
+    },
+    async deleteNote(mode, slug, id) {
+      const file = await catFile(mode, slug, 'notes.md');
+      await fs.writeFile(file, removeNoteFromMarkdown(await read(file), id));
+    },
+    async deleteAttachment(id) {
+      const root = await vaultRoot();
+      const full = path.resolve(root, Buffer.from(id, 'base64url').toString('utf8'));
+      if (!full.startsWith(path.resolve(root) + path.sep)) return;
+      await fs.rm(full, { force: true });
+      const idx = path.join(path.dirname(full), 'index.jsonl');
+      const rows = readJsonl<Attachment>(await read(idx)).filter((a) => a.id !== id);
+      await fs.writeFile(idx, rows.map((r) => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : ''));
+    },
+    async listItems(f = {}) {
+      let rows = await readItems();
+      if (f.kind) rows = rows.filter((i) => i.kind === f.kind);
+      if (f.mode) rows = rows.filter((i) => i.mode === f.mode);
+      if (f.category !== undefined) rows = rows.filter((i) => (i.category ?? null) === f.category);
+      rows.sort((a, b) => (a.date || a.createdAt).localeCompare(b.date || b.createdAt));
+      return f.limit ? rows.slice(-f.limit) : rows;
+    },
+    async addItem(n) {
+      const item: Item = { ...n, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+      await fs.appendFile(await itemsFile(), JSON.stringify(item) + '\n');
+      return item;
+    },
+    async updateItem(id, patch) {
+      const rows = await readItems();
+      const i = rows.findIndex((r) => r.id === id);
+      if (i < 0) return null;
+      rows[i] = { ...rows[i], ...patch, data: patch.data ? { ...rows[i].data, ...patch.data } : rows[i].data };
+      await writeItems(rows);
+      return rows[i];
+    },
+    async deleteItem(id) {
+      await writeItems((await readItems()).filter((r) => r.id !== id));
+    },
+    async search(q) {
+      const needle = q.trim().toLowerCase();
+      if (needle.length < 2) return [];
+      const has = (...s: (string | null | undefined)[]) => s.some((x) => x?.toLowerCase().includes(needle));
+      const hits: SearchHit[] = [];
+      const root = await vaultRoot();
+      for (const c of await this.listCategories()) {
+        const href = `/${c.mode}/${c.slug}`;
+        if (has(c.title, c.summary)) hits.push({ type: 'category', title: c.title, detail: c.summary, href, mode: c.mode });
+        const full = await loadCategory(c.mode, c.slug);
+        full?.tasks.filter((t) => has(t.text)).forEach((t) => hits.push({ type: 'task', title: t.text, detail: `${c.title}${t.done ? ' · done' : ''}`, date: t.due, href, mode: c.mode }));
+        full?.notes.filter((n) => has(n.text)).forEach((n) => hits.push({ type: 'note', title: n.text, detail: c.title, date: n.date, href, mode: c.mode }));
+        readJsonl<Attachment>(await read(path.join(root, c.mode, c.slug, 'files', 'index.jsonl')))
+          .filter((a) => has(a.name, a.summary))
+          .forEach((a) => hits.push({ type: 'file', title: a.name, detail: a.summary, date: a.createdAt.slice(0, 10), href: `/api/files/${encodeURIComponent(a.id)}`, mode: c.mode }));
+      }
+      for (const i of await readItems()) {
+        if (has(i.title, JSON.stringify(i.data))) hits.push({ type: 'item', title: i.title, detail: i.kind, date: i.date || undefined, href: i.category ? `/${i.mode}/${i.category}` : '/', mode: i.mode });
+      }
+      for (const l of (await this.readLog({ limit: 500 })).filter((l) => has(l.text)).slice(-20)) {
+        hits.push({ type: 'chat', title: l.text.slice(0, 160), detail: l.role === 'user' ? 'You said' : 'K.I.N. said', date: l.at.slice(0, 10), href: l.mode && l.category ? `/${l.mode}/${l.category}` : '/', mode: l.mode });
+      }
+      return hits.slice(0, 80);
     },
     async saveAttachment(a) {
       const root = await vaultRoot();

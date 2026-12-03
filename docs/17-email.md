@@ -5,7 +5,7 @@
 ## What you get
 
 - **"email me"** under every K.I.N. reply: sends that reply to your inbox.
-- **Daily brief** every morning: overdue tasks, tasks due today, the next 7 days, and how many Inbox items need sorting. It's built straight from your data, with **no AI, so it costs nothing**. If there's nothing to report, no email is sent.
+- **Daily brief** every morning: overdue tasks, tasks due today, the next 7 days, bills due this week, bills that went up, credit disputes past 30 days, countdowns in the next week, and how many Inbox items need sorting. It's built straight from your data, with **no AI, so it costs nothing**. If there's nothing to report, no email is sent.
 - **On-screen alerts** are always on (no setup): the Command Center's **Alerts** panel shows overdue items, things due today and Inbox items.
 
 ## Set it up (about 5 minutes, free)

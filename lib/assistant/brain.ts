@@ -7,6 +7,8 @@ import { isBlankContext, slugify } from '../vault-format';
 import type { Category, LogEntry, Store } from '../store/types';
 import { fallbackReply } from './fallback';
 import { estimateCost } from '../pricing';
+import { BUREAUS, countdownLabel, disputeDue, ideaScore, isDate, type Item } from '../items';
+import type { UndoOp } from '../undo';
 
 /** A file sent with a message: images/PDFs as base64, text files as text. */
 export interface InFile {
@@ -22,7 +24,28 @@ export interface ChatTurn {
 }
 
 export interface Action {
-  type: 'add_task' | 'add_note' | 'complete_task' | 'create_category' | 'inbox';
+  type:
+    | 'add_task'
+    | 'add_note'
+    | 'complete_task'
+    | 'create_category'
+    | 'inbox'
+    | 'log_bill'
+    | 'add_countdown'
+    | 'add_dispute'
+    | 'checklist_step'
+    | 'score_idea'
+    | 'update_item';
+  amount?: number;
+  date?: string;
+  bureau?: string;
+  item_id?: string;
+  status?: string;
+  done?: boolean;
+  impact?: number;
+  effort?: number;
+  cost?: number;
+  why?: string;
   mode?: Mode;
   category?: string;
   text?: string;
@@ -39,6 +62,15 @@ export interface AssistantResult {
   offline?: boolean;
   /** What this reply cost, so the app can be transparent about spend. */
   usage?: { model: string; inputTokens: number; outputTokens: number; webSearches: number; costUsd: number | null };
+  /** How to reverse what was filed (the Undo button). */
+  undo?: UndoOp[];
+}
+
+export interface Hint {
+  mode?: Mode;
+  category?: string;
+  /** Weekly review: K.I.N. walks through the week instead of a normal reply. */
+  review?: boolean;
 }
 
 const RESPOND_TOOL: Anthropic.Tool = {
@@ -68,7 +100,10 @@ const RESPOND_TOOL: Anthropic.Tool = {
         items: {
           type: 'object',
           properties: {
-            type: { type: 'string', enum: ['add_task', 'add_note', 'complete_task', 'create_category', 'inbox'] },
+            type: {
+              type: 'string',
+              enum: ['add_task', 'add_note', 'complete_task', 'create_category', 'inbox', 'log_bill', 'add_countdown', 'add_dispute', 'checklist_step', 'score_idea', 'update_item'],
+            },
             mode: { type: 'string', enum: ['personal', 'business'] },
             category: { type: 'string', description: 'Existing category slug (or the new slug for create_category).' },
             text: { type: 'string', description: 'Task or note text, one clear line in plain language.' },
@@ -76,6 +111,16 @@ const RESPOND_TOOL: Anthropic.Tool = {
             task_id: { type: 'string', description: 'For complete_task: the id shown in the open-task list.' },
             title: { type: 'string', description: 'For create_category: display title.' },
             summary: { type: 'string', description: 'For create_category: one-line description.' },
+            amount: { type: 'number', description: 'log_bill: amount in dollars.' },
+            date: { type: 'string', description: 'YYYY-MM-DD. log_bill: bill/statement date (today if unknown). add_countdown: the event date. add_dispute: date the dispute was sent (today if unknown).' },
+            bureau: { type: 'string', enum: [...BUREAUS], description: 'add_dispute: who it was sent to.' },
+            item_id: { type: 'string', description: 'update_item: id from the trackers list.' },
+            status: { type: 'string', description: 'update_item: dispute sent|responded|resolved|removed, step todo|done, idea new|doing|parked.' },
+            done: { type: 'boolean', description: 'checklist_step: true when that step is finished.' },
+            impact: { type: 'integer', minimum: 1, maximum: 5, description: 'score_idea: 1–5 potential upside.' },
+            effort: { type: 'integer', minimum: 1, maximum: 5, description: 'score_idea: 1–5 work needed (5 = a lot).' },
+            cost: { type: 'integer', minimum: 1, maximum: 5, description: 'score_idea: 1–5 money needed (5 = a lot).' },
+            why: { type: 'string', description: 'score_idea: one short line explaining the scores.' },
           },
           required: ['type'],
         },
@@ -113,6 +158,17 @@ async function buildContext(store: Store, modes: Mode[]) {
       }
     }
   }
+  // Trackers (bills, countdowns, disputes, checklists, ideas)
+  const tz = (await store.getSettings()).timezone;
+  const t = today(tz);
+  const items = (await store.listItems().catch(() => [] as Item[])).filter((i) => modes.includes(i.mode));
+  const recentBills = items.filter((i) => i.kind === 'bill' && i.date && i.date >= new Date(Date.parse(t) - 62 * 864e5).toISOString().slice(0, 10));
+  const sec = (title: string, rows: string[]) => rows.length && lines.push(`\n### ${title}`, ...rows);
+  sec('Countdowns', items.filter((i) => i.kind === 'countdown' && i.date && i.date >= t).map((i) => `- [${i.id}] ${i.mode}: ${i.title} on ${i.date} (${countdownLabel(i.date!, t)})`));
+  sec('Credit disputes', items.filter((i) => i.kind === 'dispute').map((i) => `- [${i.id}] ${i.title} → ${i.data.bureau || '?'}, sent ${i.date}, status ${i.status}, response due ${disputeDue(i)}`));
+  sec('Checklists', items.filter((i) => i.kind === 'step').map((i) => `- [${i.id}] ${i.mode}/${i.category}: ${i.title} (${i.status})`).slice(0, 40));
+  sec('Idea scorecard', items.filter((i) => i.kind === 'idea').map((i) => `- [${i.id}] ${i.title}: score ${ideaScore(i)} (impact ${i.data.impact}, effort ${i.data.effort}, cost ${i.data.cost}), ${i.status}`).slice(0, 25));
+  sec('Bills logged (last 2 months)', recentBills.map((i) => `- ${i.date} ${i.title} $${i.amount}${i.data.due ? ` due ${i.data.due}` : ''} (${i.mode}/${i.category})`).slice(0, 40));
   return { text: lines.join('\n'), cats: full };
 }
 
@@ -122,7 +178,7 @@ interface PromptOpts {
   webSearch: boolean;
 }
 
-function systemPrompt(contextText: string, modes: Mode[], o: PromptOpts, hint?: { mode?: Mode; category?: string }) {
+function systemPrompt(contextText: string, modes: Mode[], o: PromptOpts, hint?: Hint) {
   const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: o.tz }).format(new Date());
   return `You are ${config.assistantName}, the personal AI assistant for ${o.name}. You run their F.I.V.E. HQ: a dashboard with ${modes.map(modeLabel).join(' and ')} modes, each split into categories.
 
@@ -138,10 +194,27 @@ How you file
 - File only what is worth keeping: a to-do or commitment → add_task (with due date when one is given or implied; convert "Friday", "next week" etc. to YYYY-MM-DD). A decision, fact, number, preference, or idea → add_note. "I did X" / "X is done" for an open task → complete_task with its id.
 - Do not file greetings, small talk, or questions that are only asking for information.
 - Use existing category slugs. If something clearly recurs and no category fits, use create_category first (kebab-case slug), then file into it. If you truly cannot tell, use inbox.
-- Business ideas go in business/ideas unless a more specific business category fits.
+- Business ideas go in business/ideas unless a more specific business category fits. When someone shares a business idea, ALSO call score_idea (impact, effort, cost 1–5 and a one-line why) in the same category, and mention the score briefly.
+- Bills: when a bill, statement or receipt shows an amount (typed or in a photo), call log_bill with the payee as text, amount, date and due (if shown), in the best category (usually personal home/bills). If it is higher than the same payee last month, say so and suggest one way to lower it. Still add a task to pay it when there is a due date.
+- Countdowns: for a big upcoming event (trip, closing, birthday, launch, deadline), add_countdown with the date.
+- Credit disputes: when they say they sent (or will send) a dispute, add_dispute with the item as text, the bureau and the date sent. Bureaus generally have 30 days to investigate. When they hear back, update_item with the new status.
+- Checklists: when they finish a step that matches a checklist step below, update_item it to done. To add or tick a step by name, use checklist_step with the category, step text and done.
 - After filing, mention it in a few words at the end of the reply (e.g. "Added to Personal › Credit Repair, due the 15th.").
 - Set topic_mode/topic_category to where this conversation mainly belongs, so it is saved in that category's history.${
     hint?.mode ? `\n- They are currently looking at ${hint.mode}${hint.category ? `/${hint.category}` : ''}; prefer it when a message is ambiguous.` : ''
+  }${
+    hint?.review
+      ? `
+
+WEEKLY REVIEW (this message)
+Walk ${o.name} through a short weekly review in this one reply, in this order, in plain spoken sentences (it may be read aloud; keep it under about 180 words):
+1. Wins: anything finished or noted in the last 7 days.
+2. Overdue: for each overdue task, suggest do it, move it (give a new date) or drop it.
+3. Inbox: say where each item belongs; file it if you are confident (add_task or add_note, then mention it).
+4. Next 7 days: the 3 most important things, with days, across personal and business. Mention countdowns, disputes awaiting a response, and rising bills if any.
+5. End with one question: what should move or be dropped?
+Do not re-file things that already exist.`
+      : ''
   }
 
 Rules
@@ -161,7 +234,7 @@ export async function runAssistant(
   store: Store,
   message: string,
   history: ChatTurn[],
-  hint?: { mode?: Mode; category?: string },
+  hint?: Hint,
   files: InFile[] = [],
 ): Promise<AssistantResult> {
   const modes = await store.allowedModes();
@@ -175,7 +248,9 @@ export async function runAssistant(
   const me = await store.me();
 
   // Daily limit per person (protects the owner's Claude bill). Set in Settings.
-  if (config.anthropicKey && settings.messagesPerDay > 0) {
+  // Demo visitors: a few real answers (owner's choice), then offline mode.
+  const demoOffline = !!me.demo && (settings.messagesPerDay === 0 || (await store.messagesToday().catch(() => 0)) >= settings.messagesPerDay);
+  if (!me.demo && config.anthropicKey && settings.messagesPerDay > 0) {
     const used = await store.messagesToday().catch(() => 0);
     if (used >= settings.messagesPerDay) {
       return {
@@ -186,8 +261,9 @@ export async function runAssistant(
     }
   }
 
-  if (!config.anthropicKey) {
+  if (!config.anthropicKey || demoOffline) {
     parsed = fallbackReply(message, cats);
+    if (demoOffline) parsed.reply = `${parsed.reply.replace(/\s*\(Offline mode[^)]*\)/, '')} (This demo’s K.I.N. answers are used up, so it’s filing by keyword only. The full version answers anything.)`;
     offline = true;
   } else {
     const out = await callClaude(
@@ -202,6 +278,7 @@ export async function runAssistant(
     usage = out.usage;
     try {
       await store.recordUsage({
+        mode: isMode(parsed.topic_mode) ? parsed.topic_mode : null,
         at: new Date().toISOString(),
         kind: 'assistant',
         model: usage.model,
@@ -218,6 +295,9 @@ export async function runAssistant(
 
   // ── Execute filing actions, with validation ───────────────────────────
   const filed: AssistantResult['filed'] = [];
+  const undo: UndoOp[] = [];
+  const t0 = today(settings.timezone);
+  const clamp = (n: unknown) => Math.min(5, Math.max(1, Math.round(Number(n) || 3)));
   const known = new Set(cats.map((c) => `${c.mode}/${c.slug}`));
   const titleOf = (m: Mode, s: string) => cats.find((c) => c.mode === m && c.slug === s)?.title || s;
 
@@ -225,6 +305,23 @@ export async function runAssistant(
     for (const a of parsed.actions || []) {
       try {
         const mode = a.mode && isMode(a.mode) && modes.includes(a.mode) ? a.mode : undefined;
+        // Trackers that may not need a category
+        if (a.type === 'update_item' && a.item_id) {
+          const before = (await store.listItems()).find((i) => i.id === a.item_id);
+          if (!before || !modes.includes(before.mode)) continue;
+          const status = String(a.status || '').toLowerCase().slice(0, 20) || before.status;
+          await store.updateItem(before.id, { status });
+          undo.push({ t: 'item_update', id: before.id, patch: { status: before.status } });
+          filed.push({ label: `Updated: ${before.title} → ${status}`, href: before.category ? `/${before.mode}/${before.category}` : '/' });
+          continue;
+        }
+        if (a.type === 'add_countdown' && mode && a.text && isDate(a.date)) {
+          const cat = a.category && known.has(`${mode}/${slugify(a.category)}`) ? slugify(a.category) : null;
+          const it = await store.addItem({ kind: 'countdown', mode, category: cat, title: a.text, date: a.date, amount: null, status: null, data: {} });
+          undo.push({ t: 'item', id: it.id });
+          filed.push({ label: `⏳ Countdown: ${a.text} ${countdownLabel(a.date, t0)}`, href: cat ? `/${mode}/${cat}` : '/' });
+          continue;
+        }
         if (a.type === 'inbox' || !mode) {
           if (a.text) {
             await store.addInbox(a.text);
@@ -253,14 +350,61 @@ export async function runAssistant(
         const href = `/${mode}/${slug}`;
         if (a.type === 'add_task' && a.text) {
           const due = a.due && /^\d{4}-\d{2}-\d{2}$/.test(a.due) ? a.due : undefined;
-          await store.addTask(mode, slug, a.text, due);
+          const task = await store.addTask(mode, slug, a.text, due);
+          if (task) undo.push({ t: 'task', mode, slug, id: task.id });
           filed.push({ label: `Task → ${where}: ${a.text}${due ? ` (due ${due})` : ''}`, href });
         } else if (a.type === 'add_note' && a.text) {
-          await store.addNote(mode, slug, a.text);
+          const note = await store.addNote(mode, slug, a.text);
+          if (note) undo.push({ t: 'note', mode, slug, id: note.id });
           filed.push({ label: `Note → ${where}: ${a.text}`, href });
         } else if (a.type === 'complete_task' && a.task_id) {
           await store.setTaskDone(mode, slug, a.task_id, true);
+          undo.push({ t: 'done', mode, slug, id: a.task_id });
           filed.push({ label: `Done ✓ ${where}`, href });
+        } else if (a.type === 'log_bill' && a.text && Number(a.amount) > 0) {
+          const due = isDate(a.due) ? a.due : undefined;
+          const it = await store.addItem({
+            kind: 'bill',
+            mode,
+            category: slug,
+            title: a.text.slice(0, 80),
+            date: isDate(a.date) ? a.date : t0,
+            amount: Math.round(Number(a.amount) * 100) / 100,
+            status: null,
+            data: due ? { due } : {},
+          });
+          undo.push({ t: 'item', id: it.id });
+          filed.push({ label: `💵 Bill → ${where}: ${it.title} $${it.amount}${due ? ` due ${due}` : ''}`, href });
+        } else if (a.type === 'add_dispute' && a.text) {
+          const bureau = BUREAUS.find((b) => b.toLowerCase() === String(a.bureau || '').toLowerCase()) || 'Creditor';
+          const it = await store.addItem({ kind: 'dispute', mode, category: slug, title: a.text.slice(0, 120), date: isDate(a.date) ? a.date : t0, amount: null, status: 'sent', data: { bureau } });
+          undo.push({ t: 'item', id: it.id });
+          filed.push({ label: `🧾 Dispute → ${bureau}: ${it.title} (response due ${disputeDue(it)})`, href });
+        } else if (a.type === 'checklist_step' && a.text) {
+          const steps = await store.listItems({ kind: 'step', mode, category: slug });
+          const match = steps.find((s) => s.title.toLowerCase() === a.text!.toLowerCase());
+          const status = a.done === false ? 'todo' : 'done';
+          if (match) {
+            await store.updateItem(match.id, { status });
+            undo.push({ t: 'item_update', id: match.id, patch: { status: match.status } });
+          } else {
+            const it = await store.addItem({ kind: 'step', mode, category: slug, title: a.text.slice(0, 120), date: null, amount: null, status: a.done ? 'done' : 'todo', data: { order: steps.length } });
+            undo.push({ t: 'item', id: it.id });
+          }
+          filed.push({ label: `☑ ${where}: ${a.text}${status === 'done' ? ' ✓' : ''}`, href });
+        } else if (a.type === 'score_idea' && a.text) {
+          const it = await store.addItem({
+            kind: 'idea',
+            mode,
+            category: slug,
+            title: a.text.slice(0, 120),
+            date: t0,
+            amount: null,
+            status: 'new',
+            data: { impact: clamp(a.impact), effort: clamp(a.effort), cost: clamp(a.cost), why: String(a.why || '').slice(0, 200) },
+          });
+          undo.push({ t: 'item', id: it.id });
+          filed.push({ label: `💡 Idea scored ${ideaScore(it)}/100 → ${where}`, href });
         }
       } catch (e) {
         console.error('[assistant] action failed', a, e);
@@ -278,7 +422,7 @@ export async function runAssistant(
     for (const f of files) {
       try {
         const bytes = f.data ? Buffer.from(f.data, 'base64') : Buffer.from(f.text || '', 'utf8');
-        await store.saveAttachment({
+        const saved = await store.saveAttachment({
           mode: topic?.mode ?? null,
           category: topic?.category ?? null,
           name: f.name,
@@ -286,6 +430,7 @@ export async function runAssistant(
           bytes,
           summary: parsed.files_summary || (offline ? 'Saved without reading (offline mode).' : ''),
         });
+        undo.push({ t: 'file', id: saved.id });
         filed.push({ label: `📎 Saved ${f.name} → ${topic ? `${modeLabel(topic.mode)} › ${topic.title}` : 'Inbox'}`, href: topic ? `/${topic.mode}/${topic.category}` : undefined });
       } catch (e) {
         const reason = (e as Error).message === 'NO_STORAGE' ? 'file storage isn’t set up (see Setup)' : 'saving failed';
@@ -306,7 +451,7 @@ export async function runAssistant(
     console.error('[assistant] log failed', e);
   }
 
-  return { reply: parsed.reply, topic, filed, offline, usage };
+  return { reply: parsed.reply, topic, filed, offline, usage, undo: undo.length ? undo : undefined };
 }
 
 async function callClaude(system: string, history: ChatTurn[], message: string, files: InFile[], model: string, webSearch: boolean) {

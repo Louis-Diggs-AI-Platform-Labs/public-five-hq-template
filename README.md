@@ -38,6 +38,9 @@ You deploy **your own** copy with **your own** accounts — nobody else (includi
 - **K.I.N.**: voice or text in, voice and text out. Answers questions and auto-files tasks (with due dates), notes, ideas and new categories.
 - **Personal / Business modes**, each with categories that hold context (memory), tasks, notes and conversation history.
 - **Attachments**: tap 📎, paste a screenshot or drop a file (photos, PDFs, text). K.I.N. pulls out amounts, dates and names, files them, and keeps the original in that category's Files.
+- **Trackers**: Money snapshot (bill totals, price-jump alerts), countdowns, credit dispute tracker (30-day alerts), checklists with progress, idea scorecard. All free, no AI needed for the math.
+- **Morning briefing**, **weekly review**, **undo**, **search everything**, a read-only **family board** for a kitchen tablet, and **install as an app**.
+- **Demo mode**: show it to anyone with sample data only, by handing over your phone or sending a link.
 - **Copy / share / email me** on every reply, plus an optional free **daily brief email** (Resend).
 - **Background R&B lofi** generated in the browser (original, royalty-free), quieting itself while you talk.
 - **Security**: closed sign-ups, setup code, database-enforced permissions, private files, daily message limit, security headers. See [Security](docs/16-security.md).
@@ -59,6 +62,6 @@ No key? It still runs in offline mode (keyword filing, no answers).
 
 ## Docs
 
-Everything is explained in the app under **Docs**, or in [`docs/`](docs): overview · setup · dashboard · K.I.N. · Claude Code · data · deploy · sharing · template · code map · customize · troubleshooting · go live · costs · privacy · security · email & alerts.
+Everything is explained in the app under **Docs**, or in [`docs/`](docs): overview · setup · dashboard · K.I.N. · Claude Code · data · deploy · sharing · template · code map · customize · troubleshooting · go live · costs · privacy · security · email & alerts · trackers · demo.
 
 Built with Next.js · Claude · Supabase · Vercel.

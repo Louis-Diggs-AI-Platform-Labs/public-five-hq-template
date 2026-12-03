@@ -6,6 +6,7 @@
 
 - **Tabs: Command Center · Personal · Business** — Command Center is the home screen. Personal and Business show that side's categories. Personal uses aqua-to-violet accents and Business uses pink-to-orange, so you always know where you are.
 - **Local / Cloud badge** — where your data is stored. Local = files in `vault/`. Cloud = Supabase.
+- **🔍 Search** — finds anything you've saved (see Trackers & search).
 - **♪ Music** — soft R&B lofi in the background (see below).
 - **Docs** — this documentation. **Settings** — setup status, voice, sharing.
 
@@ -43,6 +44,21 @@ On a phone the K.I.N. Core comes first, then everything else stacks below.
 | **Context** | Goals, key facts and rules for this area. K.I.N. reads this before answering. | Edit `vault/<mode>/<category>/CONTEXT.md` (or ask Claude Code with `/talk`). |
 | **Conversation history** | Your past chats with K.I.N. that were about this category. | Automatic. |
 | **K.I.N. (side panel)** | Same assistant, but it knows you're looking at this category and leans toward filing things here when you're vague. | Just talk. |
+
+## New panels
+
+- **Countdowns** (left) and **Money snapshot** (right). See **Trackers, family board and search**.
+- **Alerts** now also cover credit disputes past 30 days, bills due within 3 days, and bills that went up.
+- **Quick actions:** *Weekly review* and *Family board*.
+- **Category pages** show a Checklist, Credit disputes, Bills or Idea scorecard when they fit that area.
+
+## Install as an app
+
+**Settings → Install as an app**:
+- **Android, Chrome and Edge:** one tap.
+- **iPhone/iPad:** Safari → Share → **Add to Home Screen**.
+
+You get an icon that opens full screen. Long-press it for shortcuts: Talk to K.I.N., Family board, Search. On iPhone the installed app keeps its **own sign-in**, separate from Safari, so sign in there once with your **password**. Email links open in the browser, not the app.
 
 ## Files (on each category page)
 

@@ -5,7 +5,9 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { UNLOCK_COOKIE } from './lib/cookies';
 
-const PUBLIC = ['/login', '/auth', '/unlock', '/api/unlock', '/docs', '/setup', '/api/setup', '/icon.svg', '/api/cron'];
+const PUBLIC = ['/login', '/auth', '/unlock', '/api/unlock', '/docs', '/setup', '/api/setup', '/icon.svg', '/api/cron', '/manifest.webmanifest', '/icons', '/demo'];
+// Things a demo visitor can never reach (people, settings, email, premium voice, workspace switching).
+const DEMO_BLOCKED = ['/api/people', '/api/share', '/api/workspace', '/api/settings', '/api/email', '/api/tts', '/api/setup', '/api/cron', '/api/export'];
 
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
@@ -15,6 +17,12 @@ export async function middleware(req: NextRequest) {
   if (code && !isPublic && req.cookies.get(UNLOCK_COOKIE)?.value !== code) {
     if (path.startsWith('/api/')) return NextResponse.json({ error: 'Locked' }, { status: 401 });
     return NextResponse.redirect(new URL('/unlock', req.url));
+  }
+
+  // Demo visitors (cookie issued by /demo; its signature is checked again by the server) see sample data only.
+  if (/^[a-f0-9]{24}\.[a-f0-9]{32}$/.test(req.cookies.get('five_demo')?.value || '')) {
+    if (DEMO_BLOCKED.some((p) => path === p || path.startsWith(p + '/'))) return NextResponse.json({ error: 'Not available in the demo.' }, { status: 403 });
+    return NextResponse.next();
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -41,5 +49,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icon.svg|icons/|manifest.webmanifest).*)'],
 };

@@ -9,7 +9,9 @@ import SignOut from '@/components/SignOut';
 import VoiceSettings from '@/components/VoiceSettings';
 import WorkspaceSwitcher from '@/components/WorkspaceSwitcher';
 import { config, isEphemeralDemo, storageMode } from '@/lib/config';
-import { requireStore } from '@/lib/store';
+import { demoId, requireStore } from '@/lib/store';
+import DemoSettings from '@/components/DemoSettings';
+import InstallApp from '@/components/InstallApp';
 import { currentWorkspace, listWorkspaces } from '@/lib/store/supabase';
 import { hasAdmin } from '@/lib/supabase/admin';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -18,6 +20,28 @@ export const dynamic = 'force-dynamic';
 
 export default async function Settings() {
   const storage = storageMode();
+  if (await demoId()) {
+    return (
+      <div className="shell single">
+        <main className="content narrow">
+          <h1>Settings</h1>
+          <section className="panel">
+            <h3>You’re in the demo</h3>
+            <p className="muted">Settings, people and costs belong to the owner, so they’re hidden in the demo. Everything else works with sample data.</p>
+            <a className="btn" href="/demo/exit">
+              Exit demo
+            </a>
+          </section>
+          <section className="panel">
+            <h3>
+              Voice <InfoTip id="voiceOut" />
+            </h3>
+            <VoiceSettings />
+          </section>
+        </main>
+      </div>
+    );
+  }
   await requireStore();
   const workspaces = storage === 'cloud' ? await listWorkspaces() : [];
   const current = storage === 'cloud' ? await currentWorkspace() : null;
@@ -92,6 +116,23 @@ export default async function Settings() {
           </h3>
           <VoiceSettings />
         </section>
+
+        <section className="panel">
+          <h3>
+            Install as an app <InfoTip id="installApp" />
+          </h3>
+          <p className="muted small">Get a home-screen icon that opens full screen, like a regular app. Same data, nothing extra to pay.</p>
+          <InstallApp />
+        </section>
+
+        {isOwner && (
+          <section className="panel">
+            <h3>
+              Demo mode <InfoTip id="demoMode" />
+            </h3>
+            <DemoSettings />
+          </section>
+        )}
 
         <section className="panel">
           <h3>

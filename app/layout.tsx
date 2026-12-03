@@ -3,7 +3,7 @@ import Link from 'next/link';
 import ModeSwitch from '@/components/ModeSwitch';
 import InfoTip from '@/components/InfoTip';
 import { config, isEphemeralDemo, MODES, storageMode } from '@/lib/config';
-import { getStore } from '@/lib/store';
+import { demoId, getStore } from '@/lib/store';
 import { supabaseServer } from '@/lib/supabase/server';
 import SignOut from '@/components/SignOut';
 import MusicToggle from '@/components/MusicToggle';
@@ -14,7 +14,8 @@ import './globals.css';
 export const metadata: Metadata = {
   title: `F.I.V.E. HQ · ${config.assistantName}`,
   description: 'Family · Innovation · Ventures · Enterprise — one home base for family and business, with K.I.N., your voice assistant.',
-  icons: { icon: '/icon.svg' },
+  icons: { icon: '/icon.svg', apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'F.I.V.E. HQ', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = { themeColor: '#8fd8ff', width: 'device-width', initialScale: 1 };
@@ -28,9 +29,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   } catch {
     /* signed out */
   }
+  const inDemo = !!(await demoId());
   const storage = storageMode();
   let email = '';
-  if (storage === 'cloud') {
+  if (storage === 'cloud' && !inDemo) {
     try {
       email = (await (await supabaseServer()).auth.getUser()).data.user?.email || '';
     } catch {}
@@ -61,16 +63,37 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </span>
           <ModeSwitch modes={modes} />
           <nav className="top-links">
-            <span className={`badge ${storage}`} title="Where your data is stored">
-              {storage === 'cloud' ? 'Cloud' : 'Local'} <InfoTip id="storage" />
-            </span>
+            {inDemo ? (
+              <span className="badge demo" title="Sample data only">
+                Demo <InfoTip id="demoMode" />
+              </span>
+            ) : (
+              <span className={`badge ${storage}`} title="Where your data is stored">
+                {storage === 'cloud' ? 'Cloud' : 'Local'} <InfoTip id="storage" />
+              </span>
+            )}
+            <Link href="/search" className="search-btn" aria-label="Search" title="Search everything">
+              <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
+                <path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z" />
+              </svg>
+            </Link>
             <MusicToggle />
             <Link href="/docs">Docs</Link>
             <Link href="/settings">Settings</Link>
             {email && <SignOut email={email} compact />}
           </nav>
         </header>
-        {isEphemeralDemo() && (
+        {inDemo && (
+          <div className="demo-banner live-demo" role="status">
+            <span>
+              <b>Demo</b> — sample data for an imaginary family and business. Try anything: talk to K.I.N., tap 📎, tick things off.
+            </span>
+            <a href="/demo/exit" className="pill">
+              Exit demo
+            </a>
+          </div>
+        )}
+        {!inDemo && isEphemeralDemo() && (
           <div className="demo-banner" role="status">
             <b>Demo mode</b> — nothing you add here is saved permanently. <Link href="/setup">Connect a free database to keep your data →</Link>{' '}
             <InfoTip id="demo" />
