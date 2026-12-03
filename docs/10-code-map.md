@@ -46,6 +46,7 @@
 | `api/email` | "Email me": GET says if email is set up for you; POST sends a reply to your inbox (Resend). |
 | `api/cron/brief` | Daily brief email, called once a day by Vercel (`vercel.json`), protected by `CRON_SECRET`. No AI cost. |
 | `api/items` | Trackers: add / update / remove bills, countdowns, disputes, checklist steps, ideas; start a checklist from a template. |
+| `api/reset` | Start over (owner only): clears content; keeps logins, people, settings, costs. |
 | `api/undo` | Reverses what one K.I.N. reply filed (permission-checked). |
 | `api/search`, `search/` | Search everything you can see. |
 | `board/` | The read-only family board. |

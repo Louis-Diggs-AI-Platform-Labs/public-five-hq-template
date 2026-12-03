@@ -7,7 +7,7 @@ import { UNLOCK_COOKIE } from './lib/cookies';
 
 const PUBLIC = ['/login', '/auth', '/unlock', '/api/unlock', '/docs', '/setup', '/api/setup', '/icon.svg', '/api/cron', '/manifest.webmanifest', '/icons', '/demo'];
 // Things a demo visitor can never reach (people, settings, email, premium voice, workspace switching).
-const DEMO_BLOCKED = ['/api/people', '/api/share', '/api/workspace', '/api/settings', '/api/email', '/api/tts', '/api/setup', '/api/cron', '/api/export'];
+const DEMO_BLOCKED = ['/api/people', '/api/share', '/api/workspace', '/api/settings', '/api/email', '/api/tts', '/api/setup', '/api/cron', '/api/export', '/api/reset'];
 
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;

@@ -69,6 +69,11 @@ export const glossary: Record<string, GlossaryItem> = {
     short: 'Shows sample data for an imaginary family and business, never yours. Use it to show F.I.V.E. HQ to friends or business contacts.',
     doc: 'demo',
   },
+  startOver: {
+    term: 'Start over',
+    short: 'Owner only. Clears tasks, notes, trackers, files, Inbox and K.I.N. chats so you can begin fresh. Logins, people, settings and cost history stay. It can’t be undone.',
+    doc: 'data',
+  },
   undo: {
     term: 'Undo',
     short: 'Removes what K.I.N. just filed from that reply (tasks, notes, trackers, saved files). New categories stay.',

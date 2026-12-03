@@ -6,6 +6,7 @@ import path from 'path';
 import { config, MODES, type Mode, today } from '../config';
 import { withDefaults, type AppSettings } from '../settings';
 import { summarize } from '../usage';
+import { STARTER_AREAS } from '../reset';
 import {
   formatContext,
   formatNote,
@@ -292,6 +293,36 @@ export function fileStore(opts: FileStoreOptions = {}): Store {
     },
     async deleteItem(id) {
       await writeItems((await readItems()).filter((r) => r.id !== id));
+    },
+    async resetAll(areas) {
+      if (opts.demo) throw new Error('Not available in the demo.');
+      const root = await vaultRoot();
+      for (const mode of ['personal', 'business'] as const) {
+        const modeDir = path.join(root, mode);
+        await fs.mkdir(modeDir, { recursive: true });
+        for (const e of await fs.readdir(modeDir, { withFileTypes: true })) {
+          if (!e.isDirectory()) continue;
+          const dir = path.join(modeDir, e.name);
+          if (areas === 'starter') {
+            await fs.rm(dir, { recursive: true, force: true });
+          } else {
+            await fs.writeFile(path.join(dir, 'tasks.md'), '# Tasks\n');
+            await fs.writeFile(path.join(dir, 'notes.md'), '# Notes\n');
+            await fs.rm(path.join(dir, 'files'), { recursive: true, force: true });
+          }
+        }
+      }
+      if (areas === 'starter') {
+        for (const a of STARTER_AREAS) {
+          const dir = path.join(root, a.mode, a.slug);
+          await fs.mkdir(dir, { recursive: true });
+          await fs.writeFile(path.join(dir, 'CONTEXT.md'), formatContext(a.title, a.summary));
+          await fs.writeFile(path.join(dir, 'tasks.md'), '# Tasks\n');
+          await fs.writeFile(path.join(dir, 'notes.md'), '# Notes\n');
+        }
+      }
+      await fs.writeFile(path.join(root, 'inbox.md'), '# Inbox\n');
+      for (const f of ['items.jsonl', 'assistant-log.jsonl', 'inbox-files']) await fs.rm(path.join(root, f), { recursive: true, force: true });
     },
     async search(q) {
       const needle = q.trim().toLowerCase();

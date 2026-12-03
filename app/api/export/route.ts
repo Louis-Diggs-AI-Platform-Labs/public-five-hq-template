@@ -20,6 +20,8 @@ export async function GET() {
     modeContext: Object.fromEntries(await Promise.all((await store.allowedModes()).map(async (m) => [m, await store.modeContext(m)]))),
     categories,
     inbox: await store.readInbox(),
+    trackers: await store.listItems().catch(() => []),
+    files: (await store.listAttachments({ limit: 1000 }).catch(() => [])).map(({ name, mime, size, mode, category, summary, createdAt }) => ({ name, mime, size, mode, category, summary, createdAt })),
   };
   const date = new Date().toISOString().slice(0, 10);
   return new NextResponse(JSON.stringify(body, null, 2), {

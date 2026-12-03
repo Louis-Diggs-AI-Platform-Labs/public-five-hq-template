@@ -585,3 +585,10 @@ a.chip:hover { text-decoration: none; filter: brightness(0.95); }
 .board-calm { font-size: clamp(20px, 2vw, 26px); color: var(--ink-2); margin: 0; }
 .board-prog-title { text-transform: capitalize; }
 .board-empty { padding: 40px; text-align: center; }
+.btn.danger { background: #fff; color: var(--bad); border: 1px solid currentColor; }
+.btn.danger:not(:disabled):hover { background: var(--bad); color: #fff; }
+.danger-zone { border-color: rgba(230, 40, 80, 0.35); }
+.start-over { display: grid; gap: 10px; }
+.start-over input:not([type='radio']) { display: block; margin-top: 4px; max-width: 260px; }
+.radio-row { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.radio-row > span { display: grid; gap: 2px; }

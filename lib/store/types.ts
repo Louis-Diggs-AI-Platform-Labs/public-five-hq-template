@@ -150,6 +150,8 @@ export interface Store {
   addItem(item: NewItem): Promise<Item>;
   updateItem(id: string, patch: Partial<Pick<Item, 'title' | 'date' | 'amount' | 'status' | 'data' | 'category'>>): Promise<Item | null>;
   deleteItem(id: string): Promise<void>;
+  /** Owner only: clear everything and start fresh (see lib/reset.ts for exactly what's kept). */
+  resetAll(areas: 'keep' | 'starter'): Promise<void>;
   /** Search tasks, notes, files, trackers, categories and your chats. */
   search(q: string): Promise<SearchHit[]>;
   /** Returns a short-lived URL (cloud) or the bytes (local). */

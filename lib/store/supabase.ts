@@ -5,6 +5,7 @@ import { MODES, type Mode, today } from '../config';
 import { withDefaults } from '../settings';
 import { summarize } from '../usage';
 import { supabaseServer } from '../supabase/server';
+import { STARTER_AREAS } from '../reset';
 import type { Attachment, Category, CategorySummary, Item, LogEntry, SearchHit, Store, Task, UsageEntry, Workspace } from './types';
 import { safeName } from '../files';
 import { hasAdmin, supabaseAdmin } from '../supabase/admin';
@@ -350,6 +351,26 @@ export async function supabaseStore(): Promise<Store> {
     async deleteItem(id) {
       const { error } = await sb.from('items').delete().eq('id', id);
       if (error) throw error;
+    },
+    async resetAll(areas) {
+      if (ws.role !== 'owner') throw new Error('Only the owner can start over.');
+      // The admin client also clears everyone's chats and the stored files; without it, RLS limits this to what the owner can delete.
+      const db = hasAdmin() ? supabaseAdmin() : sb;
+      const { data: files } = await db.from('attachments').select('path').eq('workspace_id', ws.id);
+      const paths = (files || []).map((f: Row) => f.path as string);
+      if (paths.length && hasAdmin()) {
+        for (let i = 0; i < paths.length; i += 100) await supabaseAdmin().storage.from('attachments').remove(paths.slice(i, i + 100));
+      }
+      for (const table of ['attachments', 'items', 'tasks', 'notes', 'inbox', 'messages']) {
+        const { error } = await db.from(table).delete().eq('workspace_id', ws.id);
+        if (error && !/does not exist|schema cache/.test(error.message)) throw new Error(`${table}: ${error.message}`);
+      }
+      if (areas === 'starter') {
+        const del = await db.from('categories').delete().eq('workspace_id', ws.id);
+        if (del.error) throw del.error;
+        const ins = await db.from('categories').insert(STARTER_AREAS.map((a) => ({ workspace_id: ws.id, ...a })));
+        if (ins.error) throw ins.error;
+      }
     },
     async search(q) {
       const needle = q.trim().replace(/[%_\\]/g, (c) => '\\' + c).slice(0, 80);

@@ -69,3 +69,19 @@ Use it before and after Claude Code sessions (`/sync`).
 ## The Inbox
 
 When K.I.N. truly can't tell where something goes, it lands in the Inbox rather than the wrong place. `/weekly-review` in Claude Code walks you through sorting it.
+
+## Backup and starting over
+
+**Backup:** Settings → **Download backup (.json)** saves everything you can see: areas, context, tasks, notes, Inbox, trackers and a list of your saved files. The photos and PDFs themselves aren't inside it; open and save any you want to keep.
+
+**Start over** (owner only): Settings → **Start over…**. Pick one:
+
+| Choice | Areas | Everything else |
+|---|---|---|
+| **Keep my areas** | Stay, with their names, descriptions and Context | Cleared |
+| **Brand-new setup** | All removed, including ones you added; the 11 starter areas come back | Cleared |
+
+- **Cleared either way:** tasks, notes, trackers (bills, countdowns, disputes, checklists, ideas), saved photos and files, the Inbox, and everyone's conversations with K.I.N.
+- **Never touched:** logins, the people you share with and their access, settings (model, name, time zone, voice, demo link) and the cost history.
+- You confirm by typing **START OVER**. **It can't be undone**, so download a backup first.
+- Not available in demo mode, and only the owner sees it.

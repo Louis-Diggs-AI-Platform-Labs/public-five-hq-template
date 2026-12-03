@@ -12,6 +12,7 @@ import { config, isEphemeralDemo, storageMode } from '@/lib/config';
 import { demoId, requireStore } from '@/lib/store';
 import DemoSettings from '@/components/DemoSettings';
 import InstallApp from '@/components/InstallApp';
+import StartOver from '@/components/StartOver';
 import { currentWorkspace, listWorkspaces } from '@/lib/store/supabase';
 import { hasAdmin } from '@/lib/supabase/admin';
 import { supabaseServer } from '@/lib/supabase/server';
@@ -138,11 +139,23 @@ export default async function Settings() {
           <h3>
             Backup <InfoTip id="backup" />
           </h3>
-          <p className="muted small">Download everything you can see (categories, context, tasks, notes, inbox) as one file. Keep it somewhere safe.</p>
+          <p className="muted small">
+            Download everything you can see (areas, context, tasks, notes, inbox, trackers, and the list of saved files) as one file. Keep it somewhere safe.
+            The files themselves (photos, PDFs) aren’t inside it; open and save any you want to keep.
+          </p>
           <a className="btn" href="/api/export">
             Download backup (.json)
           </a>
         </section>
+
+        {isOwner && (
+          <section className="panel danger-zone">
+            <h3>
+              Start over <InfoTip id="startOver" />
+            </h3>
+            <StartOver />
+          </section>
+        )}
 
         <section className="panel">
           <h3>Setup status</h3>
