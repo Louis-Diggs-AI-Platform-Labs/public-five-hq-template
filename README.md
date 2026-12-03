@@ -8,7 +8,7 @@ Talk to K.I.N. by **voice or text** about anything — a bill, a kid's practice,
 
 ## Deploy (about 5 minutes, no code)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FLouis-Diggs-AI-Platform-Labs%2Fpublic-five-hq-template&project-name=five-hq&repository-name=five-hq&env=ANTHROPIC_API_KEY&envDescription=Your%20Claude%20API%20key%20from%20console.anthropic.com%20(pay%20per%20use%2C%20typically%20under%20a%20few%20dollars%20a%20month%20on%20the%20default%20model).&envLink=https%3A%2F%2Fgithub.com%2FLouis-Diggs-AI-Platform-Labs%2Fpublic-five-hq-template%2Fblob%2Fmain%2Fdocs%2F14-costs.md&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FLouis-Diggs-AI-Platform-Labs%2Fpublic-five-hq-template&project-name=five-hq&repository-name=five-hq&env=ANTHROPIC_API_KEY%2CSETUP_CODE&envDescription=ANTHROPIC_API_KEY%3A%20your%20Claude%20key%20from%20console.anthropic.com%20(pay%20per%20use).%20SETUP_CODE%3A%20make%20up%20any%20private%20code%3B%20you%20will%20type%20it%20once%20when%20creating%20your%20login%20so%20nobody%20else%20can%20claim%20your%20site.&envLink=https%3A%2F%2Fgithub.com%2FLouis-Diggs-AI-Platform-Labs%2Fpublic-five-hq-template%2Fblob%2Fmain%2Fdocs%2F14-costs.md&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 
 1. **Click Deploy.** Vercel copies this project to your GitHub, creates a free Supabase database, and asks for your Claude API key.
 2. **Open your new site.** Setup installs the database (one click) and creates your login (name, email, password — no email is sent).
@@ -37,6 +37,10 @@ You deploy **your own** copy with **your own** accounts — nobody else (includi
 - **Command Center** home screen: K.I.N. in the middle (a living star that reacts as it listens, thinks and speaks), with the clock, an on-track gauge, coming up, alerts, active tasks, quick actions and all your areas around it.
 - **K.I.N.**: voice or text in, voice and text out. Answers questions and auto-files tasks (with due dates), notes, ideas and new categories.
 - **Personal / Business modes**, each with categories that hold context (memory), tasks, notes and conversation history.
+- **Attachments**: tap 📎, paste a screenshot or drop a file (photos, PDFs, text). K.I.N. pulls out amounts, dates and names, files them, and keeps the original in that category's Files.
+- **Copy / share / email me** on every reply, plus an optional free **daily brief email** (Resend).
+- **Background R&B lofi** generated in the browser (original, royalty-free), quieting itself while you talk.
+- **Security**: closed sign-ups, setup code, database-enforced permissions, private files, daily message limit, security headers. See [Security](docs/16-security.md).
 - **People**: add someone with a password, choose Personal/Business and edit/view-only. Enforced by the database.
 - **Cost transparency**: per-reply estimate, monthly usage, model picker with prices.
 - **Built-in docs** at `/docs` and an ⓘ on every screen. **Backup** download in Settings.
@@ -55,6 +59,6 @@ No key? It still runs in offline mode (keyword filing, no answers).
 
 ## Docs
 
-Everything is explained in the app under **Docs**, or in [`docs/`](docs): overview · setup · dashboard · K.I.N. · Claude Code · data · deploy · sharing · template · code map · customize · troubleshooting · go live · costs · privacy.
+Everything is explained in the app under **Docs**, or in [`docs/`](docs): overview · setup · dashboard · K.I.N. · Claude Code · data · deploy · sharing · template · code map · customize · troubleshooting · go live · costs · privacy · security · email & alerts.
 
 Built with Next.js · Claude · Supabase · Vercel.

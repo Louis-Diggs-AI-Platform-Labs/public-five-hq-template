@@ -4,11 +4,13 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KinState } from './KinStar';
+import type { PreparedFile } from './prepareFiles';
 import { getMicLevel, getRecognition, getSpeechLevel, speak, startMicLevel, stopMicLevel, stopSpeaking } from './voice';
 
 export interface KinMsg {
   role: 'user' | 'assistant';
   text: string;
+  files?: { name: string; thumb?: string }[];
   filed?: { label: string; href?: string }[];
   topic?: { mode: string; category: string; title: string } | null;
   offline?: boolean;
@@ -28,12 +30,18 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
   const [handsFree, setHandsFree] = useState(false);
   const [premium, setPremium] = useState(false);
   const [micOk, setMicOk] = useState(true);
+  const [emailOn, setEmailOn] = useState(false);
   const recRef = useRef<ReturnType<typeof getRecognition>>(null);
   const handsFreeRef = useRef(false);
   const stateRef = useRef<KinState>('idle');
   const sendRef = useRef<(t: string) => void>(() => {});
   handsFreeRef.current = handsFree;
   stateRef.current = state;
+
+  // Let other parts of the page (e.g. the background music) react to K.I.N.'s state.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('kin-state', { detail: state }));
+  }, [state]);
 
   useEffect(() => {
     try {
@@ -47,6 +55,10 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
       .then((d) => setPremium(!!d.enabled))
       .catch(() => {});
     window.speechSynthesis?.getVoices();
+    fetch('/api/email')
+      .then((r) => r.json())
+      .then((d) => setEmailOn(!!d.enabled))
+      .catch(() => {});
     return () => {
       stopMicLevel();
       stopSpeaking();
@@ -55,7 +67,8 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(CHAT_KEY, JSON.stringify(msgs.slice(-40)));
+      // Thumbnails stay in memory only; the saved chat keeps file names.
+      sessionStorage.setItem(CHAT_KEY, JSON.stringify(msgs.slice(-40).map((m) => (m.files ? { ...m, files: m.files.map((f) => ({ name: f.name })) } : m))));
     } catch {}
   }, [msgs]);
 
@@ -112,19 +125,25 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
   const stopListening = useCallback(() => recRef.current?.stop(), []);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, files: PreparedFile[] = []) => {
       const t = text.trim();
-      if (!t) return;
+      if (!t && !files.length) return;
       const history = msgs.filter((m) => !m.error).map((m) => ({ role: m.role, text: m.text }));
-      setMsgs((m) => [...m, { role: 'user', text: t }]);
+      setMsgs((m) => [...m, { role: 'user', text: t, files: files.length ? files.map((f) => ({ name: f.name, thumb: f.thumb })) : undefined }]);
       setState('thinking');
       try {
         const r = await fetch('/api/assistant', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: t, history, mode: opts.mode, category: opts.category }),
+          body: JSON.stringify({
+            message: t,
+            history,
+            mode: opts.mode,
+            category: opts.category,
+            files: files.map(({ name, mime, data, text }) => ({ name, mime, data, text })),
+          }),
         });
-        const d = await r.json();
+        const d = await r.json().catch(() => ({ error: r.status === 413 ? 'Those files are too big to send. Try fewer or smaller files.' : 'Request failed' }));
         if (!r.ok) throw new Error(d.error || 'Request failed');
         setMsgs((m) => [...m, { role: 'assistant', text: d.reply, filed: d.filed, topic: d.topic, offline: d.offline, usage: d.usage }]);
         if (d.filed?.length) router.refresh();
@@ -163,6 +182,6 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
 
   return {
     msgs, interim, state, send, listen, stopListening, stop, replay, clear,
-    voiceOut, setVoiceOut, handsFree, setHandsFree, micOk, premium, getLevel,
+    voiceOut, setVoiceOut, handsFree, setHandsFree, micOk, premium, getLevel, emailOn,
   };
 }

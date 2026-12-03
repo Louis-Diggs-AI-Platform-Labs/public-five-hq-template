@@ -6,6 +6,7 @@
 
 - **Tabs: Command Center · Personal · Business** — Command Center is the home screen. Personal and Business show that side's categories. Personal uses aqua-to-violet accents and Business uses pink-to-orange, so you always know where you are.
 - **Local / Cloud badge** — where your data is stored. Local = files in `vault/`. Cloud = Supabase.
+- **♪ Music** — soft R&B lofi in the background (see below).
 - **Docs** — this documentation. **Settings** — setup status, voice, sharing.
 
 ## Command Center (home, `/`)
@@ -42,6 +43,19 @@ On a phone the K.I.N. Core comes first, then everything else stacks below.
 | **Context** | Goals, key facts and rules for this area. K.I.N. reads this before answering. | Edit `vault/<mode>/<category>/CONTEXT.md` (or ask Claude Code with `/talk`). |
 | **Conversation history** | Your past chats with K.I.N. that were about this category. | Automatic. |
 | **K.I.N. (side panel)** | Same assistant, but it knows you're looking at this category and leans toward filing things here when you're vague. | Just talk. |
+
+## Files (on each category page)
+
+Photos, screenshots, PDFs and text files you attached when talking to K.I.N. are kept here with K.I.N.'s one-line summary. Tap a name to open it.
+
+## Background music (♪)
+
+Tap **♪** in the top bar, then **Play**. It's soft R&B lofi (electric-piano chords, round bass, lazy swung drums, vinyl crackle) made **live in your browser** by code, so it's original, royalty-free, needs no account or streaming, and uses almost no data.
+
+- **Volume** slider, kept low by design. Your on/off and volume are remembered on that device.
+- **It quiets itself** while you talk to K.I.N. (so the mic hears you, not the music) and dips while K.I.N. speaks.
+- Browsers only allow sound after you tap something, so if it was on last time it starts again on your first tap.
+- On **iPhone**, turn off silent mode to hear it. Phones pause web audio when the screen locks or you switch apps; tap ♪ → Play to resume.
 
 ## Sidebar
 

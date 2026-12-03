@@ -15,7 +15,8 @@ import {
   parseTasks,
   toggleTaskInMarkdown,
 } from '../vault-format';
-import type { Category, CategorySummary, LogEntry, Note, Store, Task, UsageEntry } from './types';
+import type { Attachment, Category, CategorySummary, LogEntry, Note, Store, Task, UsageEntry } from './types';
+import { safeName } from '../files';
 
 const ROOT = process.cwd();
 let resolvedRoot: string | null = null;
@@ -208,6 +209,58 @@ export function fileStore(): Store {
     async me() {
       const s = await readSettings();
       return { name: s.ownerName || config.ownerName, email: '', isOwner: true };
+    },
+    async messagesToday() {
+      return 0; // local mode = just you, on your own computer: no daily limit
+    },
+    async saveAttachment(a) {
+      const root = await vaultRoot();
+      const rel = a.mode && a.category ? path.join(a.mode, a.category, 'files') : 'inbox-files';
+      const dir = path.join(root, rel);
+      await fs.mkdir(dir, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const file = `${stamp}-${safeName(a.name)}`;
+      await fs.writeFile(path.join(dir, file), a.bytes);
+      const meta: Attachment = {
+        id: Buffer.from(path.join(rel, file)).toString('base64url'),
+        name: a.name,
+        mime: a.mime,
+        size: a.bytes.length,
+        createdAt: new Date().toISOString(),
+        summary: a.summary,
+        mode: a.mode ?? null,
+        category: a.category ?? null,
+      };
+      await fs.appendFile(path.join(dir, 'index.jsonl'), JSON.stringify(meta) + '\n');
+      return meta;
+    },
+    async listAttachments(f) {
+      const root = await vaultRoot();
+      const rel = f.mode && f.category ? path.join(f.mode, f.category, 'files') : 'inbox-files';
+      const raw = await read(path.join(root, rel, 'index.jsonl'));
+      const rows = raw.split('\n').filter(Boolean).flatMap((l) => {
+        try {
+          return [JSON.parse(l) as Attachment];
+        } catch {
+          return [];
+        }
+      });
+      return rows.reverse().slice(0, f.limit ?? 50);
+    },
+    async openAttachment(id) {
+      const root = await vaultRoot();
+      const rel = Buffer.from(id, 'base64url').toString('utf8');
+      const full = path.resolve(root, rel);
+      if (!full.startsWith(path.resolve(root) + path.sep) || !existsSync(full)) return null; // no path tricks
+      const dir = path.dirname(full);
+      const meta = (await read(path.join(dir, 'index.jsonl'))).split('\n').filter(Boolean).map((l) => {
+        try {
+          return JSON.parse(l) as Attachment;
+        } catch {
+          return null;
+        }
+      }).find((m) => m?.id === id);
+      return { name: meta?.name || path.basename(full), mime: meta?.mime || 'application/octet-stream', bytes: await fs.readFile(full) };
     },
   };
 }

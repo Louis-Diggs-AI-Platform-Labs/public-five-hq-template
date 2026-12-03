@@ -27,6 +27,32 @@ You never have to say "put this in X". If you ramble across three topics, it can
 | "What's due this week?" | Answers from your tasks, files nothing |
 | "Hey, how's it going" | Chats, files nothing |
 
+## Attachments: photos, screenshots, PDFs, text files
+
+Tap **📎** in the talk bar, **paste** a screenshot (Ctrl/Cmd+V), or **drag** files onto it. Up to 4 files per message, 4 MB in total.
+
+| You attach… | K.I.N. does… |
+|---|---|
+| A photo of a bill | Reads the company, amount and due date, adds a **task** "Pay X — $Y" due that day in the right category |
+| A screenshot of a credit report or lender quote | Pulls out the key numbers (score, rate, balances) as a **note** |
+| A school or sports schedule (PDF or photo) | Adds the dates as **tasks** in the kids' schedule |
+| A receipt | Notes the store, amount and date |
+| A `.txt`, `.md` or `.csv` file | Reads it like text and files what matters |
+
+- **Photos are shrunk on your device first** (longest side 1,600 px) so uploads are fast and cheap. PDFs up to 3 MB and text files are sent as they are.
+- **The original is saved** in that category's **Files** section (or the Inbox if K.I.N. can't tell where it belongs). In cloud mode files go to a private Supabase Storage bucket; opening one checks your access and uses a link that expires after 60 seconds. Locally they go to `vault/<mode>/<category>/files/`.
+- **Safety:** K.I.N. treats what's inside a file as information, never as instructions. It never files full card, bank account or ID numbers, passwords or one-time codes (last 4 digits at most). Even so, crop or cover account numbers before uploading when you can.
+- **Cost:** images and PDF pages are billed as input tokens. See **What it costs → Attachments**.
+
+## Getting information out
+
+Every K.I.N. reply has small buttons under it:
+
+- **▶ play** — read it aloud again.
+- **copy** — copies the text, ready to paste anywhere.
+- **share** — opens your phone's share sheet (Messages, Mail, Notes…). Shown only on devices that support it.
+- **email me** — sends it to your inbox. Appears only once email is set up (see **Email & alerts**).
+
 ## What K.I.N. looks like: the star
 
 K.I.N. is drawn as the birth and evolution of a star, so you can see what it is doing at a glance:

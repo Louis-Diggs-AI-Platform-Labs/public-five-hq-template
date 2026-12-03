@@ -37,6 +37,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, applied });
     }
     if (b.action === 'owner') {
+      if (status.setupCodeRequired && String(b.setupCode || '') !== process.env.SETUP_CODE) throw new Error('Wrong setup code.');
       const email = String(b.email || '').trim().toLowerCase();
       const password = String(b.password || '');
       const name = String(b.name || '').trim().slice(0, 40);

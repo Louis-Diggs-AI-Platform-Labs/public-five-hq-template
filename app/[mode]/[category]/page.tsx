@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import InfoTip from '@/components/InfoTip';
 import Assistant from '@/components/Assistant';
+import FileList from '@/components/FileList';
 import Markdown from '@/components/Markdown';
 import NoteList from '@/components/NoteList';
 import TaskList from '@/components/TaskList';
@@ -18,6 +19,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ mode:
   const settings = await store.getSettings();
   const me = await store.me();
   const log = await store.readLog({ mode, category, limit: 20 });
+  const files = await store.listAttachments({ mode, category, limit: 30 }).catch(() => []);
   const hasContext = !isBlankContext(cat.context);
 
   return (
@@ -46,6 +48,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ mode:
               Notes <InfoTip id="notes" />
             </h3>
             <NoteList mode={mode} category={category} notes={cat.notes} canWrite={canWrite} />
+          </section>
+
+          <section className="panel">
+            <h3>
+              Files <InfoTip id="attachments" />
+            </h3>
+            <FileList files={files} />
           </section>
 
           <section className="panel">

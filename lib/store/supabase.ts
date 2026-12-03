@@ -5,7 +5,9 @@ import { MODES, type Mode, today } from '../config';
 import { withDefaults } from '../settings';
 import { summarize } from '../usage';
 import { supabaseServer } from '../supabase/server';
-import type { Category, CategorySummary, LogEntry, Store, Task, UsageEntry, Workspace } from './types';
+import type { Attachment, Category, CategorySummary, LogEntry, Store, Task, UsageEntry, Workspace } from './types';
+import { safeName } from '../files';
+import { hasAdmin, supabaseAdmin } from '../supabase/admin';
 
 export const WS_COOKIE = 'five_ws';
 
@@ -235,6 +237,56 @@ export async function supabaseStore(): Promise<Store> {
         costUsd: Number(r.cost_usd),
       }));
       return summarize(rows, since);
+    },
+    async messagesToday() {
+      const start = new Date(Date.now() - 24 * 3600e3).toISOString(); // rolling 24 hours
+      const { count } = await sb
+        .from('usage')
+        .select('id', { count: 'exact', head: true })
+        .eq('workspace_id', ws.id)
+        .eq('user_id', userId)
+        .eq('kind', 'assistant')
+        .gte('at', start);
+      return count || 0;
+    },
+    async saveAttachment(a) {
+      if (!hasAdmin()) throw new Error('NO_STORAGE');
+      const admin = supabaseAdmin();
+      const id = crypto.randomUUID();
+      const filePath = `${ws.id}/${a.mode || 'inbox'}/${a.category || 'inbox'}/${id}-${safeName(a.name)}`;
+      const up = await admin.storage.from('attachments').upload(filePath, a.bytes, { contentType: a.mime, upsert: false });
+      if (up.error) throw new Error(up.error.message);
+      const { data, error } = await sb
+        .from('attachments')
+        .insert({ id, workspace_id: ws.id, mode: a.mode || null, category: a.category || null, name: a.name, mime: a.mime, size: a.bytes.length, path: filePath, summary: a.summary, created_by: userId })
+        .select('id, name, mime, size, created_at, summary, mode, category')
+        .single();
+      if (error) {
+        await admin.storage.from('attachments').remove([filePath]);
+        throw error;
+      }
+      return { id: data.id, name: data.name, mime: data.mime, size: data.size, createdAt: data.created_at, summary: data.summary, mode: data.mode, category: data.category };
+    },
+    async listAttachments(f) {
+      let q = sb
+        .from('attachments')
+        .select('id, name, mime, size, created_at, summary, mode, category')
+        .eq('workspace_id', ws.id)
+        .order('created_at', { ascending: false })
+        .limit(f.limit ?? 50);
+      q = f.mode ? q.eq('mode', f.mode) : q.is('mode', null);
+      q = f.category ? q.eq('category', f.category) : q.is('category', null);
+      const { data, error } = await q;
+      if (error) return []; // table not installed yet (before 0003)
+      return (data || []).map((r: Row): Attachment => ({ id: r.id, name: r.name, mime: r.mime, size: r.size, createdAt: r.created_at, summary: r.summary, mode: r.mode, category: r.category }));
+    },
+    async openAttachment(id) {
+      // Reading the row with the person's own session enforces their access (Row Level Security).
+      const { data } = await sb.from('attachments').select('name, mime, path').eq('id', id).maybeSingle();
+      if (!data || !hasAdmin()) return null;
+      const signed = await supabaseAdmin().storage.from('attachments').createSignedUrl(data.path, 60, { download: data.name });
+      if (signed.error) return null;
+      return { name: data.name, mime: data.mime, url: signed.data.signedUrl };
     },
     async me() {
       const meta = (user.user_metadata || {}) as { name?: string };

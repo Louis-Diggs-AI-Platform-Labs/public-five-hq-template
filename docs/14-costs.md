@@ -15,6 +15,8 @@ Prices change. Each provider's own pricing page (linked below) is the source of 
 | **Anthropic — Claude API** | K.I.N. answers and files things | **Pay per use** | Billed per token (a token ≈ ¾ of a word). No monthly fee. New accounts get a small amount of free test credit. You add credit in the Anthropic Console and can set a spending limit there. |
 | **Claude web search** (optional, off by default) | Lets K.I.N. look up current facts | **$10 per 1,000 searches** (1¢ each) plus normal token costs | K.I.N. uses at most 3 searches per message, only when needed. |
 | **Browser voice** | Mic input and spoken replies | Free | Built into Chrome, Edge and Safari. See **Where your data goes** for how browsers process speech. |
+| **Resend** (optional) | "Email me" and the daily brief | Free plan: 3,000 emails a month, 100 a day | Without your own domain, it can only send to **your own Resend account email**. |
+| **Supabase Storage** | Attachments (photos, PDFs) | Free up to **1 GB** | Phone photos are shrunk before upload (usually a few hundred KB each). |
 | **ElevenLabs** (optional) | More natural voice | Free plan has a monthly credit allowance; paid plans start at a few dollars a month | Billed per character of spoken text. The free plan may block requests from cloud servers ("unusual activity"); if premium voice doesn't play, that's usually why. |
 
 ## Claude model prices (per million tokens)
@@ -43,6 +45,8 @@ Math for Haiku: 4,000 × $0.10 / 1,000,000 + 300 × $0.50 / 1,000,000 = $0.0004 
 
 **With web search on:** each search adds 1¢ plus the text of the results K.I.N. reads (often a few thousand extra tokens). On Haiku, the search fee is usually the bigger part.
 
+**Attachments:** Claude reads images in 28×28-pixel patches, one token per patch. A full-size photo is capped at about **1,600 tokens on standard models** and about **4,800 on high-resolution models**, whichever tier your model is in (see Anthropic's Vision page). On Haiku that's roughly **$0.0002–$0.0005 per photo**; on Sonnet roughly **$0.003–$0.01**. Each PDF page costs its text plus an image of the page, so a few-page PDF is usually a few thousand tokens. The cost chip on each reply shows the real number.
+
 **Shared people:** messages sent by people you share with are billed to the owner's Claude account (the key belongs to the owner's deployment). Settings → Usage shows the total for everyone.
 
 ## How the app keeps this transparent
@@ -57,7 +61,8 @@ Math for Haiku: 4,000 × $0.10 / 1,000,000 + 300 × $0.50 / 1,000,000 = $0.0004 
 2. Leave **web search** off unless you want live facts.
 3. Set a **monthly spending limit** in the Anthropic Console.
 4. Archive categories you no longer use (fewer categories = smaller messages).
-5. If you're on a Claude **Max or Team** subscription, those plans now include monthly API credits that can cover K.I.N.
+5. Set a **daily message limit** per person (Settings → K.I.N.'s brain; default 200).
+6. If you're on a Claude **Max or Team** subscription, those plans now include monthly API credits that can cover K.I.N.
 
 ## Sources
 
@@ -65,3 +70,6 @@ Math for Haiku: 4,000 × $0.10 / 1,000,000 + 300 × $0.50 / 1,000,000 = $0.0004 
 - Vercel Hobby plan and fair use: https://vercel.com/docs/plans/hobby · https://vercel.com/docs/limits/fair-use-guidelines
 - Supabase pricing and project pausing: https://supabase.com/pricing · https://supabase.com/docs/guides/platform/free-project-pausing
 - ElevenLabs API pricing: https://elevenlabs.io/pricing/api
+- Claude image tokens: https://platform.claude.com/docs/en/build-with-claude/vision
+- Resend pricing: https://resend.com/pricing
+- Supabase pricing (Storage): https://supabase.com/pricing

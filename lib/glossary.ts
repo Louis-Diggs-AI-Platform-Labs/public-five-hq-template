@@ -19,6 +19,27 @@ export const glossary: Record<string, GlossaryItem> = {
       'Knowledge · Insight · Next-steps. Your assistant: talk or type about anything; it answers and files tasks, notes and ideas into the right place on its own.',
     doc: 'assistant',
   },
+  attachments: {
+    term: 'Attachments',
+    short:
+      'Tap 📎 (or paste/drop) to add photos, screenshots, PDFs or text files. K.I.N. reads them, files what matters (amounts, dates, names) and saves the original in that category’s Files.',
+    doc: 'assistant',
+  },
+  music: {
+    term: 'Background music',
+    short: 'Soft R&B lofi made live in your browser (original, royalty-free). It dips automatically while you talk or K.I.N. speaks.',
+    doc: 'dashboard',
+  },
+  dailyLimit: {
+    term: 'Daily message limit',
+    short: 'The most messages each person can send K.I.N. in 24 hours. Keeps the owner’s Claude bill predictable. 0 = no limit.',
+    doc: 'security',
+  },
+  emailMe: {
+    term: 'Email me',
+    short: 'Send a K.I.N. reply to your inbox, and get a daily brief email. Optional: needs a free Resend account (see Docs).',
+    doc: 'email',
+  },
   cost: {
     term: 'What K.I.N. costs',
     short:

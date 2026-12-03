@@ -42,6 +42,9 @@
 | `api/settings` | In-app settings (model, web search, name, time zone) and this month's usage. |
 | `api/people` | Owner-only: add a person with a password, reset passwords, list people. |
 | `api/export` | Download a backup of everything you can see. |
+| `api/files/[id]` | Opens a saved attachment after checking access (60-second signed link in cloud mode). |
+| `api/email` | "Email me": GET says if email is set up for you; POST sends a reply to your inbox (Resend). |
+| `api/cron/brief` | Daily brief email, called once a day by Vercel (`vercel.json`), protected by `CRON_SECRET`. No AI cost. |
 | `api/unlock` | Checks the demo access code. |
 
 ## `components/` — pieces of the screen
@@ -54,7 +57,10 @@
 | `KinParts.tsx` | Shared chat log and talk bar used by the Command Center and side panels. |
 | `Assistant.tsx` | Compact K.I.N. side panel (category and mode pages) with a mini star. |
 | `voice.ts` | Speech-to-text, text-to-speech (browser or ElevenLabs), and the live loudness levels (mic and K.I.N.'s voice) that drive the star. |
-| `InfoTip.tsx` | The ⓘ button and popup. |
+| `InfoTip.tsx` | The ⓘ button; the popup is drawn on top of the page (portal) so it's never hidden behind panels. |
+| `prepareFiles.ts` | Readies attachments in the browser: shrinks photos, makes thumbnails, checks types and sizes. |
+| `FileList.tsx` | The Files list on category pages. |
+| `lofi.ts`, `MusicToggle.tsx` | The generated R&B lofi music engine and the ♪ top-bar control. |
 | `ModeSwitch.tsx` | Personal / Business pills. |
 | `TaskList.tsx`, `NoteList.tsx` | Task checkboxes + add form; notes log + add form. |
 | `NewCategory.tsx` | Sidebar "+ New category" form. |
@@ -87,6 +93,8 @@
 | `assistant/brain.ts` | **K.I.N.'s brain**: builds the context, the instructions, calls Claude, validates and carries out the filing actions, saves history. |
 | `assistant/fallback.ts` | Offline keyword filing when there's no API key. |
 | `api.ts`, `cookies.ts`, `supabase/server.ts` | Small shared helpers. |
+
+Also in `lib/`: `files.ts` (attachment limits and allowed types), `email.ts` (Resend sending and who may receive).
 
 ## `scripts/`
 

@@ -60,6 +60,26 @@ export interface UsageSummary {
   byModel: { model: string; messages: number; costUsd: number }[];
 }
 
+export interface Attachment {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  createdAt: string;
+  summary: string;
+  mode?: Mode | null;
+  category?: string | null;
+}
+
+export interface NewAttachment {
+  mode?: Mode | null;
+  category?: string | null;
+  name: string;
+  mime: string;
+  bytes: Buffer;
+  summary: string;
+}
+
 export interface Me {
   name: string;
   email: string;
@@ -102,4 +122,10 @@ export interface Store {
   usageSummary(sinceIso: string): Promise<UsageSummary>;
   /** Who is using the app right now (for greetings and permissions). */
   me(): Promise<Me>;
+  /** K.I.N. messages this person sent in the last 24 hours (for the daily limit). */
+  messagesToday(): Promise<number>;
+  saveAttachment(a: NewAttachment): Promise<Attachment>;
+  listAttachments(filter: { mode?: Mode | null; category?: string | null; limit?: number }): Promise<Attachment[]>;
+  /** Returns a short-lived URL (cloud) or the bytes (local). */
+  openAttachment(id: string): Promise<{ name: string; mime: string; url?: string; bytes?: Buffer } | null>;
 }

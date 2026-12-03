@@ -17,6 +17,7 @@ export interface SetupStatus {
   hasOwner: boolean;
   aiReady: boolean;
   sqlEditorUrl: string;
+  setupCodeRequired: boolean; // SETUP_CODE is set: claiming the owner login needs it
 }
 
 const MIG_DIR = path.join(process.cwd(), 'supabase', 'migrations');
@@ -40,6 +41,7 @@ export async function setupStatus(): Promise<SetupStatus> {
     hasOwner: false,
     aiReady: !!config.anthropicKey,
     sqlEditorUrl: ref ? `https://supabase.com/dashboard/project/${ref}/sql/new` : 'https://supabase.com/dashboard',
+    setupCodeRequired: !!config.setupCode,
   };
   if (base.mode !== 'cloud') return base;
   const files = await migrationFiles();

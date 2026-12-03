@@ -5,7 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { UNLOCK_COOKIE } from './lib/cookies';
 
-const PUBLIC = ['/login', '/auth', '/unlock', '/api/unlock', '/docs', '/setup', '/api/setup', '/icon.svg'];
+const PUBLIC = ['/login', '/auth', '/unlock', '/api/unlock', '/docs', '/setup', '/api/setup', '/icon.svg', '/api/cron'];
 
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;

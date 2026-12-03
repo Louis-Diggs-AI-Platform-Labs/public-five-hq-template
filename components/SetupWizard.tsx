@@ -24,7 +24,7 @@ export default function SetupWizard({ isVercel }: { isVercel: boolean }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [sqlCopied, setSqlCopied] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', password: '', password2: '' });
+  const [form, setForm] = useState({ name: '', email: '', password: '', password2: '', setupCode: '' });
 
   const load = useCallback(async () => {
     setErr('');
@@ -62,7 +62,7 @@ export default function SetupWizard({ isVercel }: { isVercel: boolean }) {
     const r = await fetch('/api/setup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'owner', name: form.name, email: form.email, password: form.password, timezone }),
+      body: JSON.stringify({ action: 'owner', name: form.name, email: form.email, password: form.password, timezone, setupCode: form.setupCode }),
     });
     const d = await r.json();
     if (!r.ok) {
@@ -164,8 +164,15 @@ export default function SetupWizard({ isVercel }: { isVercel: boolean }) {
               <input required type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="Email (your login)" aria-label="Email" />
               <input required type="password" autoComplete="new-password" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Password (8+ characters)" aria-label="Password" />
               <input required type="password" autoComplete="new-password" minLength={8} value={form.password2} onChange={(e) => setForm({ ...form, password2: e.target.value })} placeholder="Repeat password" aria-label="Repeat password" />
+              {s.setupCodeRequired && (
+                <input required value={form.setupCode} onChange={(e) => setForm({ ...form, setupCode: e.target.value })} placeholder="Setup code (the SETUP_CODE you set in Vercel)" aria-label="Setup code" />
+              )}
               <button className="btn primary" disabled={busy}>{busy ? 'Creating…' : 'Create my login'}</button>
-              <p className="muted small">Do this right after deploying: until an owner exists, anyone with your site’s address could claim it.</p>
+              <p className="muted small">
+                {s.setupCodeRequired
+                  ? 'Protected by your setup code, so only you can claim this site.'
+                  : 'Do this right after deploying: until an owner exists, anyone with your site’s address could claim it. (Add SETUP_CODE in Vercel to require a code.)'}
+              </p>
             </form>
           ) : (
             <p>

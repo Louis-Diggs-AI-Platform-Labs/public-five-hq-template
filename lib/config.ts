@@ -29,6 +29,12 @@ export const config = {
   elevenLabsVoice: process.env.ELEVENLABS_VOICE_ID || '',
   elevenLabsModel: process.env.ELEVENLABS_MODEL || 'eleven_flash_v2_5',
   demoAccessCode: process.env.DEMO_ACCESS_CODE || '',
+  // Optional email (Resend). Without your own domain, Resend only delivers to your Resend account email.
+  resendKey: process.env.RESEND_API_KEY || '',
+  emailFrom: process.env.EMAIL_FROM || '',
+  emailTo: process.env.EMAIL_TO || '',
+  cronSecret: process.env.CRON_SECRET || '',
+  setupCode: process.env.SETUP_CODE || '',
 };
 
 /** Public Supabase settings for browser code (inlined at build time). */

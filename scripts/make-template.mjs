@@ -78,8 +78,8 @@ if (repo) {
   const deploy =
     'https://vercel.com/new/clone?repository-url=' + encodeURIComponent(url) +
     '&project-name=five-hq&repository-name=five-hq' +
-    '&env=' + encodeURIComponent('ANTHROPIC_API_KEY') +
-    '&envDescription=' + encodeURIComponent('Your Claude API key from console.anthropic.com (pay per use, typically under a few dollars a month on the default model).') +
+    '&env=' + encodeURIComponent('ANTHROPIC_API_KEY,SETUP_CODE') +
+    '&envDescription=' + encodeURIComponent('ANTHROPIC_API_KEY: your Claude key from console.anthropic.com (pay per use). SETUP_CODE: make up any private code; you will type it once when creating your login so nobody else can claim your site.') +
     '&envLink=' + encodeURIComponent(`${url}/blob/main/docs/14-costs.md`) +
     '&stores=' + encodeURIComponent(JSON.stringify(stores));
   const button = `[![Deploy with Vercel](https://vercel.com/button)](${deploy})`;

@@ -95,6 +95,22 @@ export default function BrainSettings({ aiReady }: { aiReady: boolean }) {
           <input defaultValue={s.timezone} disabled={!owner} onBlur={(e) => e.target.value !== s.timezone && save({ timezone: e.target.value })} />
         </label>
       </div>
+      <label className="limit-row">
+        <span className="small muted">
+          Daily limit per person (messages in 24 hours, 0 = no limit) <InfoTip id="dailyLimit" />
+        </span>
+        <input
+          type="number"
+          min={0}
+          max={10000}
+          defaultValue={s.messagesPerDay}
+          disabled={!owner}
+          onBlur={(e) => Number(e.target.value) !== s.messagesPerDay && save({ messagesPerDay: Number(e.target.value) })}
+        />
+        <span className="small muted">
+          At the current model, {s.messagesPerDay || 'unlimited'} messages ≈ {s.messagesPerDay ? formatUsd((estimateCost(s.model, TYPICAL_IN, TYPICAL_OUT) || 0) * s.messagesPerDay) : 'no cap'} per person per day at most.
+        </span>
+      </label>
       {!owner && <p className="muted small">Only the owner can change these.</p>}
       {msg && <p className="small ok">{msg}</p>}
 

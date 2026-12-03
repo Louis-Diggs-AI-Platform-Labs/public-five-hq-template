@@ -11,6 +11,8 @@ F.I.V.E. HQ has no central server run by its author. **You** deploy your own cop
 | **Your Supabase project** | Everything you save: categories, context, tasks, notes, inbox, your chats with K.I.N., usage numbers, logins. | It's your database. Only your deployment holds its keys. |
 | **Anthropic (Claude API)** | Each message you send K.I.N., the last ~12 messages of the conversation, and a summary of your F.I.V.E. HQ (category titles and context, open tasks, recent notes). | So K.I.N. can answer about your life and decide where to file things. See Anthropic's privacy policy and commercial terms for how API data is handled. |
 | **Vercel** | All web requests to your site pass through it (it runs the app). | Hosting. Vercel's Terms of Service include a clause about content on Hobby plans; read the "Hobby Plan" and AI sections of vercel.com/terms if this matters to you. |
+| **Anthropic — attachments** | Photos, screenshots, PDFs and text files you attach to a message. | So K.I.N. can read them. The original is stored only in **your** Supabase Storage (private bucket). |
+| **Resend** (only if you set up email) | The text of replies you choose to email, and the daily brief (task names, due dates, inbox count). | Delivering email to you. |
 | **Your browser's speech recognition** (only when you tap the mic) | Your voice audio. | Turns speech into text. In **Chrome**, recognition is done on Google's servers; other browsers use their own speech services. Typing never uses this. |
 | **Your browser's voice** (spoken replies) | K.I.N.'s reply text, processed by your device's built-in voices. | Reading replies aloud. |
 | **ElevenLabs** (only if you add premium voice) | The text of K.I.N.'s replies. | Turns it into natural speech. |
@@ -28,7 +30,8 @@ Nothing is sent to any analytics, advertising or tracking service. The app has n
 ## Keys and secrets
 
 - Your Claude and ElevenLabs keys, and Supabase's server key, live only in Vercel's environment variables and are used only on the server. They are never sent to the browser or written into the code.
-- The server key is used for exactly two things: first-run setup and owner actions in Settings → People (each request checks you're the owner first).
+- The server key is used only on the server, for: first-run setup; owner actions in Settings → People (each request checks you're the owner first); storing attachments and making 60-second links to them (after the database confirms you can see that file); and the daily brief email.
+- The background music is generated in your browser and sends nothing anywhere.
 - Never commit keys to GitHub. Keys found in public repos are often disabled automatically by the provider.
 
 ## Your data, your copy

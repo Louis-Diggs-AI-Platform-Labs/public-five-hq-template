@@ -6,6 +6,7 @@ import { config, isEphemeralDemo, MODES, storageMode } from '@/lib/config';
 import { getStore } from '@/lib/store';
 import { supabaseServer } from '@/lib/supabase/server';
 import SignOut from '@/components/SignOut';
+import MusicToggle from '@/components/MusicToggle';
 import '@fontsource/anton/400.css';
 import '@fontsource-variable/inter';
 import './globals.css';
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <span className={`badge ${storage}`} title="Where your data is stored">
               {storage === 'cloud' ? 'Cloud' : 'Local'} <InfoTip id="storage" />
             </span>
+            <MusicToggle />
             <Link href="/docs">Docs</Link>
             <Link href="/settings">Settings</Link>
             {email && <SignOut email={email} compact />}

@@ -8,6 +8,7 @@ export interface AppSettings {
   webSearch: boolean; // allow K.I.N. to search the web (extra cost per search)
   ownerName: string; // what K.I.N. calls the owner (others are called by their own name)
   timezone: string; // used to turn "Friday" into a date
+  messagesPerDay: number; // per person per 24 hours; protects the owner's Claude bill (0 = no limit)
 }
 
 export function withDefaults(s: Partial<AppSettings> | null | undefined): AppSettings {
@@ -16,6 +17,7 @@ export function withDefaults(s: Partial<AppSettings> | null | undefined): AppSet
     webSearch: typeof s?.webSearch === 'boolean' ? s.webSearch : config.webSearch,
     ownerName: s?.ownerName || config.ownerName,
     timezone: s?.timezone || config.timezone,
+    messagesPerDay: typeof s?.messagesPerDay === 'number' ? s.messagesPerDay : 200,
   };
 }
 
@@ -24,6 +26,7 @@ export function cleanSettings(input: Record<string, unknown>): Partial<AppSettin
   if (typeof input.model === 'string' && /^claude-[a-z0-9.-]+$/.test(input.model)) out.model = input.model;
   if (typeof input.webSearch === 'boolean') out.webSearch = input.webSearch;
   if (typeof input.ownerName === 'string') out.ownerName = input.ownerName.trim().slice(0, 40);
+  if (typeof input.messagesPerDay === 'number' && input.messagesPerDay >= 0) out.messagesPerDay = Math.min(10000, Math.round(input.messagesPerDay));
   if (typeof input.timezone === 'string') {
     try {
       new Intl.DateTimeFormat('en-US', { timeZone: input.timezone });
