@@ -8,7 +8,8 @@
 | Rename the site | Search the project for `F.I.V.E. HQ` (top bar in `app/layout.tsx`, page title, docs, `lib/glossary.ts`) |
 | Change what it calls me | `NEXT_PUBLIC_OWNER_NAME` |
 | Change its personality or filing rules | Edit `systemPrompt()` in `lib/assistant/brain.ts` |
-| Make it cheaper / smarter | `ANTHROPIC_MODEL=claude-haiku-5-5` (cheaper) or `claude-opus-5-5` (smartest) |
+| Make it cheaper / smarter | **Settings → K.I.N.'s brain** → pick Haiku (cheapest, default), Sonnet or Opus. Prices for each are shown right there. |
+| Update prices after a provider changes them | Edit the table and `PRICES_CHECKED` in `lib/pricing.ts`. |
 | Change its voice | Settings → Voice, or add ElevenLabs keys |
 | Add a category | Sidebar "+ New category", tell K.I.N. "start tracking X", `/new-category`, or `npm run new-category` |
 | Remove a category | Delete its folder in `vault/` (and the row in Supabase if you use cloud) |

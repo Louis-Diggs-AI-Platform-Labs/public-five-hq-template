@@ -2,8 +2,10 @@
 // are set. Enables logins, any-device access and sharing with other people.
 import { cookies } from 'next/headers';
 import { MODES, type Mode, today } from '../config';
+import { withDefaults } from '../settings';
+import { summarize } from '../usage';
 import { supabaseServer } from '../supabase/server';
-import type { Category, CategorySummary, LogEntry, Store, Task, Workspace } from './types';
+import type { Category, CategorySummary, LogEntry, Store, Task, UsageEntry, Workspace } from './types';
 
 export const WS_COOKIE = 'five_ws';
 
@@ -15,15 +17,18 @@ export async function listWorkspaces(): Promise<Workspace[]> {
   if (!auth.user) return [];
   // Apply any invites sent to this email (works for every sign-in method).
   await sb.rpc('accept_my_invites');
-  const { data } = await sb
-    .from('workspace_members')
-    .select('role, modes, workspaces(id, name)')
-    .eq('user_id', auth.user.id);
+  const first = await sb.from('workspace_members').select('role, modes, workspaces(id, name, settings)').eq('user_id', auth.user.id);
+  let data: Row[] | null = first.data as Row[] | null;
+  if (first.error) {
+    // Database not updated yet (before 0002): read without the settings column so nobody gets locked out.
+    data = (await sb.from('workspace_members').select('role, modes, workspaces(id, name)').eq('user_id', auth.user.id)).data as Row[] | null;
+  }
   return (data || []).map((r: Row) => ({
     id: r.workspaces.id,
     name: r.workspaces.name,
     role: r.role,
     modes: r.modes,
+    settings: r.workspaces.settings || {},
   }));
 }
 
@@ -34,8 +39,8 @@ export async function currentWorkspace(): Promise<Workspace | null> {
   return all.find((w) => w.id === chosen) || all.find((w) => w.role === 'owner') || all[0];
 }
 
-function counts(tasks: { done: boolean; due?: string | null }[]) {
-  const t = today();
+function counts(tasks: { done: boolean; due?: string | null }[], tz?: string) {
+  const t = today(tz);
   const week = new Date(Date.parse(t) + 7 * 864e5).toISOString().slice(0, 10);
   const open = tasks.filter((x) => !x.done);
   return {
@@ -49,8 +54,12 @@ export async function supabaseStore(): Promise<Store> {
   const sb = await supabaseServer();
   const { data: auth } = await sb.auth.getUser();
   const userId = auth.user?.id;
+  if (!userId) throw new Error('Not signed in');
   const ws = await currentWorkspace();
-  if (!userId || !ws) throw new Error('Not signed in');
+  if (!ws) throw new Error('NO_ACCESS');
+  const settings = withDefaults(ws.settings);
+  const tz = settings.timezone;
+  const user = auth.user!;
 
   async function catId(mode: Mode, slug: string) {
     const { data } = await sb
@@ -93,7 +102,7 @@ export async function supabaseStore(): Promise<Store> {
           slug: r.slug,
           title: r.title,
           summary: r.summary,
-          ...counts(r.tasks || []),
+          ...counts(r.tasks || [], tz),
         }),
       );
     },
@@ -119,7 +128,7 @@ export async function supabaseStore(): Promise<Store> {
         context: c.context,
         tasks,
         notes: (n || []).map((x: Row) => ({ id: x.id, date: x.date, text: x.text })),
-        ...counts(tasks),
+        ...counts(tasks, tz),
       };
       return cat;
     },
@@ -146,7 +155,7 @@ export async function supabaseStore(): Promise<Store> {
       const category_id = await catId(mode, slug);
       const { data, error } = await sb
         .from('notes')
-        .insert({ workspace_id: ws.id, category_id, mode, text, date: date || today(), created_by: userId })
+        .insert({ workspace_id: ws.id, category_id, mode, text, date: date || today(tz), created_by: userId })
         .select('id, date, text')
         .single();
       if (error) throw error;
@@ -185,6 +194,53 @@ export async function supabaseStore(): Promise<Store> {
       return (data || [])
         .reverse()
         .map((r: Row): LogEntry => ({ at: r.created_at, role: r.role, text: r.text, mode: r.mode, category: r.category }));
+    },
+    async getSettings() {
+      return settings;
+    },
+    async saveSettings(patch) {
+      if (ws.role !== 'owner') throw new Error('Only the owner can change these settings.');
+      const { error } = await sb.from('workspaces').update({ settings: { ...(ws.settings || {}), ...patch } }).eq('id', ws.id);
+      if (error) throw error;
+    },
+    async recordUsage(e) {
+      await sb.from('usage').insert({
+        workspace_id: ws.id,
+        user_id: userId,
+        at: e.at,
+        kind: e.kind,
+        model: e.model || null,
+        input_tokens: e.inputTokens,
+        output_tokens: e.outputTokens,
+        web_searches: e.webSearches,
+        characters: e.characters,
+        cost_usd: e.costUsd,
+      });
+    },
+    async usageSummary(since) {
+      const { data } = await sb
+        .from('usage')
+        .select('at, kind, model, input_tokens, output_tokens, web_searches, characters, cost_usd')
+        .eq('workspace_id', ws.id)
+        .gte('at', since)
+        .limit(10000);
+      const rows: UsageEntry[] = (data || []).map((r: Row) => ({
+        at: r.at,
+        kind: r.kind,
+        model: r.model,
+        inputTokens: r.input_tokens,
+        outputTokens: r.output_tokens,
+        webSearches: r.web_searches,
+        characters: r.characters,
+        costUsd: Number(r.cost_usd),
+      }));
+      return summarize(rows, since);
+    },
+    async me() {
+      const meta = (user.user_metadata || {}) as { name?: string };
+      const isOwner = ws.role === 'owner';
+      const name = meta.name || (isOwner ? settings.ownerName : '') || (user.email || '').split('@')[0] || 'there';
+      return { name, email: user.email || '', isOwner };
     },
   };
 }

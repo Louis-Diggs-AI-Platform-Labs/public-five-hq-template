@@ -25,6 +25,7 @@ Why plain files? You can open them in any editor, Claude Code edits them nativel
 
 - `vault/` is in `.gitignore`, so it never goes to GitHub with the code.
 - `vault.example/` is the fictional demo data the template ships with.
+- `settings.json` and `usage.jsonl` in the vault hold in-app settings and the usage log (local mode).
 - To back up your vault, copy the folder, or make `vault/` its **own private** git repo (`cd vault && git init`).
 
 ### Formats (keep them exact; the app and sync parse them)
@@ -39,7 +40,7 @@ Other `.md` files inside a category folder (like `budget.md`) are fine. Claude C
 
 ## Cloud mode: Supabase
 
-Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` and the website switches to the database. Tables (created by `supabase/migrations/0001_five_hq.sql`):
+Set `NEXT_PUBLIC_SUPABASE_URL` and a publishable (or anon) key — Vercel's Supabase connection does this for you — and the website switches to the database. Tables (created by `supabase/migrations/0001_five_hq.sql`):
 
 | Table | Holds |
 |---|---|
@@ -49,6 +50,8 @@ Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` and the websi
 | `categories` | Title, summary, context per category (a hidden `_mode` row holds each mode's CONTEXT). |
 | `tasks`, `notes`, `inbox` | Same as the files. |
 | `messages` | Chats with K.I.N. **Private to each person.** |
+| `usage` | Token counts and estimated cost per K.I.N. reply (powers Settings → Usage). |
+| `workspaces.settings` | In-app settings: model, web search, name, time zone. |
 
 **Row Level Security** is on for every table: the database itself refuses to show a row to anyone who isn't a member with access to that mode. This is enforced by Supabase, not just the website.
 

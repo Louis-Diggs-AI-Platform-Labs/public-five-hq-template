@@ -6,6 +6,7 @@ import { config, isMode, modeLabel, today, type Mode } from '../config';
 import { isBlankContext, slugify } from '../vault-format';
 import type { Category, LogEntry, Store } from '../store/types';
 import { fallbackReply } from './fallback';
+import { estimateCost } from '../pricing';
 
 export interface ChatTurn {
   role: 'user' | 'assistant';
@@ -28,6 +29,8 @@ export interface AssistantResult {
   topic: { mode: Mode; category: string; title: string } | null;
   filed: { label: string; href?: string }[];
   offline?: boolean;
+  /** What this reply cost, so the app can be transparent about spend. */
+  usage?: { model: string; inputTokens: number; outputTokens: number; webSearches: number; costUsd: number | null };
 }
 
 const RESPOND_TOOL: Anthropic.Tool = {
@@ -101,19 +104,25 @@ async function buildContext(store: Store, modes: Mode[]) {
   return { text: lines.join('\n'), cats: full };
 }
 
-function systemPrompt(contextText: string, modes: Mode[], hint?: { mode?: Mode; category?: string }) {
-  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: config.timezone }).format(new Date());
-  return `You are ${config.assistantName}, the personal AI assistant for ${config.ownerName}. You run their F.I.V.E. HQ: a dashboard with ${modes.map(modeLabel).join(' and ')} modes, each split into categories.
+interface PromptOpts {
+  name: string;
+  tz: string;
+  webSearch: boolean;
+}
 
-Today is ${weekday} ${today()} (${config.timezone}).
+function systemPrompt(contextText: string, modes: Mode[], o: PromptOpts, hint?: { mode?: Mode; category?: string }) {
+  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: o.tz }).format(new Date());
+  return `You are ${config.assistantName}, the personal AI assistant for ${o.name}. You run their F.I.V.E. HQ: a dashboard with ${modes.map(modeLabel).join(' and ')} modes, each split into categories.
+
+Today is ${weekday} ${today(o.tz)} (${o.tz}).
 
 How you talk
 - Calm, sharp, warm, a little dry wit. Talk like a trusted chief of staff, not a chatbot.
 - Your reply is often spoken aloud. Keep it to 1–5 sentences unless they ask for detail or a plan. No markdown tables, headings or emoji.
-- Answer the actual question first. Use web search for anything current (prices, rates, laws, news, hours) instead of guessing.
+- Answer the actual question first. ${o.webSearch ? 'Use web search for anything current (prices, rates, laws, news, hours) instead of guessing.' : 'You cannot browse the web right now. For anything that changes (prices, rates, laws, news, hours), say what you know may be out of date and suggest checking an official source.'}
 
 How you file
-- ${config.ownerName} talks freely and jumps between topics. Work out where each piece belongs; they should never have to say "put this in X".
+- ${o.name} talks freely and jumps between topics. Work out where each piece belongs; they should never have to say "put this in X".
 - File only what is worth keeping: a to-do or commitment → add_task (with due date when one is given or implied; convert "Friday", "next week" etc. to YYYY-MM-DD). A decision, fact, number, preference, or idea → add_note. "I did X" / "X is done" for an open task → complete_task with its id.
 - Do not file greetings, small talk, or questions that are only asking for information.
 - Use existing category slugs. If something clearly recurs and no category fits, use create_category first (kebab-case slug), then file into it. If you truly cannot tell, use inbox.
@@ -124,7 +133,7 @@ How you file
   }
 
 Rules
-- Never invent facts about ${config.ownerName}, their family, money, or business. Use only what is below or what they tell you; ask one short question if something essential is missing.
+- Never invent facts about ${o.name}, their family, money, or business. Use only what is below or what they tell you; ask one short question if something essential is missing.
 - Money, credit, taxes, legal, home buying: give facts and options, not orders, and say when a professional (lender, CPA, attorney, HUD-approved housing counselor) should weigh in.
 - Keep personal and business separate unless they connect them.
 - Always end by calling the respond tool.
@@ -145,12 +154,37 @@ export async function runAssistant(
 
   let parsed: { reply: string; topic_mode: string; topic_category: string; actions: Action[] };
   let offline = false;
+  let usage: AssistantResult['usage'];
+  const settings = await store.getSettings();
+  const me = await store.me();
 
   if (!config.anthropicKey) {
     parsed = fallbackReply(message, cats);
     offline = true;
   } else {
-    parsed = await callClaude(systemPrompt(ctxText, modes, hint), history, message);
+    const out = await callClaude(
+      systemPrompt(ctxText, modes, { name: me.name, tz: settings.timezone, webSearch: settings.webSearch }, hint),
+      history,
+      message,
+      settings.model,
+      settings.webSearch,
+    );
+    parsed = out.parsed;
+    usage = out.usage;
+    try {
+      await store.recordUsage({
+        at: new Date().toISOString(),
+        kind: 'assistant',
+        model: usage.model,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        webSearches: usage.webSearches,
+        characters: 0,
+        costUsd: usage.costUsd ?? 0,
+      });
+    } catch (e) {
+      console.error('[assistant] usage log failed', e);
+    }
   }
 
   // ── Execute filing actions, with validation ───────────────────────────
@@ -221,10 +255,12 @@ export async function runAssistant(
     console.error('[assistant] log failed', e);
   }
 
-  return { reply: parsed.reply, topic, filed, offline };
+  return { reply: parsed.reply, topic, filed, offline, usage };
 }
 
-async function callClaude(system: string, history: ChatTurn[], message: string) {
+async function callClaude(system: string, history: ChatTurn[], message: string, model: string, webSearch: boolean) {
+  const used = { inputTokens: 0, outputTokens: 0, webSearches: 0 };
+  const usageOut = () => ({ model, ...used, costUsd: estimateCost(model, used.inputTokens, used.outputTokens, used.webSearches) });
   const client = new Anthropic({ apiKey: config.anthropicKey });
   const messages: Anthropic.MessageParam[] = [
     ...history.slice(-12).map((h) => ({ role: h.role, content: h.text }) as Anthropic.MessageParam),
@@ -234,13 +270,16 @@ async function callClaude(system: string, history: ChatTurn[], message: string) 
   while (messages.length && messages[0].role !== 'user') messages.shift();
 
   const tools: Anthropic.ToolUnion[] = [RESPOND_TOOL];
-  if (config.webSearch) tools.push({ type: 'web_search_20250305', name: 'web_search', max_uses: 3 });
+  if (webSearch) tools.push({ type: 'web_search_20250305', name: 'web_search', max_uses: 3 });
 
   let lastText = '';
   for (let i = 0; i < 4; i++) {
     let res: Anthropic.Message;
     try {
-      res = await client.messages.create({ model: config.model, max_tokens: 1500, system, tools, messages });
+      res = await client.messages.create({ model, max_tokens: 1500, system, tools, messages });
+      used.inputTokens += res.usage?.input_tokens || 0;
+      used.outputTokens += res.usage?.output_tokens || 0;
+      used.webSearches += res.usage?.server_tool_use?.web_search_requests || 0;
     } catch (e) {
       // If web search isn't enabled on this API key, retry once without it.
       if (tools.length > 1 && i === 0) {
@@ -262,10 +301,13 @@ async function callClaude(system: string, history: ChatTurn[], message: string) 
     if (respond) {
       const input = respond.input as { reply?: string; topic_mode?: string; topic_category?: string; actions?: Action[] };
       return {
-        reply: input.reply || lastText || 'Done.',
-        topic_mode: input.topic_mode || 'none',
-        topic_category: input.topic_category || '',
-        actions: Array.isArray(input.actions) ? input.actions : [],
+        parsed: {
+          reply: input.reply || lastText || 'Done.',
+          topic_mode: input.topic_mode || 'none',
+          topic_category: input.topic_category || '',
+          actions: Array.isArray(input.actions) ? input.actions : [],
+        },
+        usage: usageOut(),
       };
     }
     if (res.stop_reason === 'pause_turn') {
@@ -276,5 +318,8 @@ async function callClaude(system: string, history: ChatTurn[], message: string) 
     messages.push({ role: 'assistant', content: res.content });
     messages.push({ role: 'user', content: 'Now call the respond tool with that reply and any filing actions.' });
   }
-  return { reply: lastText || "I'm having trouble thinking straight — try that again?", topic_mode: 'none', topic_category: '', actions: [] };
+  return {
+    parsed: { reply: lastText || "I'm having trouble thinking straight — try that again?", topic_mode: 'none', topic_category: '', actions: [] as Action[] },
+    usage: usageOut(),
+  };
 }

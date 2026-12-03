@@ -19,6 +19,37 @@ export const glossary: Record<string, GlossaryItem> = {
       'Knowledge · Insight · Next-steps. Your assistant: talk or type about anything; it answers and files tasks, notes and ideas into the right place on its own.',
     doc: 'assistant',
   },
+  cost: {
+    term: 'What K.I.N. costs',
+    short:
+      'K.I.N. runs on the Claude API, which is pay-per-use. Each reply shows an estimate; Settings shows this month’s total. Hosting and database are free tiers.',
+    doc: 'costs',
+  },
+  model: {
+    term: 'Model',
+    short: 'Which Claude model is K.I.N.’s brain. Haiku is the cheapest and handles everyday use well; Sonnet and Opus cost more but reason more deeply.',
+    doc: 'costs',
+  },
+  webSearch: {
+    term: 'Web search',
+    short: 'Lets K.I.N. look things up online for current facts. Off by default; each search costs about 1¢ on top of normal usage.',
+    doc: 'costs',
+  },
+  usage: {
+    term: 'Usage',
+    short: 'How many messages K.I.N. answered this month and the estimated cost, worked out from the token counts the API reports and published prices.',
+    doc: 'costs',
+  },
+  backup: {
+    term: 'Backup',
+    short: 'A single file with everything you can see. The free database plan has no automatic backups, so download one now and then.',
+    doc: 'data',
+  },
+  demo: {
+    term: 'Demo mode',
+    short: 'No database is connected, so anything you add is temporary and disappears. Connect Supabase in Setup to keep your data.',
+    doc: 'go-live',
+  },
   commandCenter: {
     term: 'Command Center',
     short: 'Your home screen: K.I.N. in the middle, with what’s due, alerts, active tasks and both sides of your life around it.',

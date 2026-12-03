@@ -5,7 +5,7 @@ const nextConfig = {
     return [{ source: '/favicon.ico', destination: '/icon.svg' }];
   },
   outputFileTracingIncludes: {
-    '/**': ['./vault.example/**/*', './docs/**/*'],
+    '/**': ['./vault.example/**/*', './docs/**/*', './supabase/**/*'],
   },
 };
 

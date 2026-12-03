@@ -72,13 +72,17 @@ if (hits.length) {
 if (repo) {
   const readme = path.join(out, 'README.md');
   const url = `https://github.com/${repo}`;
+  // One click: copies the repo, creates a free Supabase database (Vercel Marketplace integration)
+  // and asks only for the Claude API key.
+  const stores = [{ type: 'integration', integrationSlug: 'supabase', productSlug: 'supabase', protocol: 'storage' }];
   const deploy =
     'https://vercel.com/new/clone?repository-url=' + encodeURIComponent(url) +
     '&project-name=five-hq&repository-name=five-hq' +
-    '&env=' + encodeURIComponent('ANTHROPIC_API_KEY,NEXT_PUBLIC_OWNER_NAME') +
-    '&envDescription=' + encodeURIComponent('Your Claude API key (console.anthropic.com) and the name K.I.N. should call you.') +
-    '&envLink=' + encodeURIComponent(`${url}/blob/main/docs/13-go-live.md`);
-  const button = `[![Deploy with Vercel](https://vercel.com/button)](${deploy})\n\nOne click copies this project to your GitHub and deploys it. It starts in demo mode; follow [Go live](docs/13-go-live.md) to add your own database and logins.`;
+    '&env=' + encodeURIComponent('ANTHROPIC_API_KEY') +
+    '&envDescription=' + encodeURIComponent('Your Claude API key from console.anthropic.com (pay per use, typically under a few dollars a month on the default model).') +
+    '&envLink=' + encodeURIComponent(`${url}/blob/main/docs/14-costs.md`) +
+    '&stores=' + encodeURIComponent(JSON.stringify(stores));
+  const button = `[![Deploy with Vercel](https://vercel.com/button)](${deploy})`;
   writeFileSync(readme, readFileSync(readme, 'utf8').replace('<!-- DEPLOY_BUTTON -->', button));
 }
 

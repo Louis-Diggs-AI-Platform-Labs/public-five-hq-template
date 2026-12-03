@@ -50,4 +50,4 @@ Watch the green chips under each reply: they show exactly what was filed and whe
 
 ## Checking it worked
 
-Go to **Settings**: the green/amber dots show what's configured (API key, cloud mode, premium voice, web search).
+Go to **Settings**: the green/amber dots show what's configured, **K.I.N.'s brain** lets you pick the model and web search, and you can see what your messages have cost.

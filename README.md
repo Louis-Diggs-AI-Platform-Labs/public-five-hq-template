@@ -4,49 +4,57 @@
 
 > One place for home and business, with an assistant you just talk to while it keeps everything organized.
 
-A personal + business home base. Talk to K.I.N. by **voice or text** about anything (a bill, a kid's practice, a business idea, a question) and it **answers and files everything into the right place** on its own. Switch between **Personal** and **Business** dashboards. Works with **Claude Code** in Cursor through slash commands, and can be **shared** with family or partners.
+Talk to K.I.N. by **voice or text** about anything — a bill, a kid's practice, a business idea, a question — and it **answers and files everything into the right place** on its own. Separate **Personal** and **Business** sides, a **Command Center** home screen, sharing with family or partners, and built-in docs with an ⓘ on everything.
 
-Built with Next.js · Claude (Anthropic API) · Supabase (optional) · Vercel.
+## Deploy (about 5 minutes, no code)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FLouis-Diggs-AI-Platform-Labs%2Fpublic-five-hq-template&project-name=five-hq&repository-name=five-hq&env=ANTHROPIC_API_KEY&envDescription=Your%20Claude%20API%20key%20from%20console.anthropic.com%20(pay%20per%20use%2C%20typically%20under%20a%20few%20dollars%20a%20month%20on%20the%20default%20model).&envLink=https%3A%2F%2Fgithub.com%2FLouis-Diggs-AI-Platform-Labs%2Fpublic-five-hq-template%2Fblob%2Fmain%2Fdocs%2F14-costs.md&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22supabase%22%2C%22productSlug%22%3A%22supabase%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
+1. **Click Deploy.** Vercel copies this project to your GitHub, creates a free Supabase database, and asks for your Claude API key.
+2. **Open your new site.** Setup installs the database (one click) and creates your login (name, email, password — no email is sent).
+3. **Talk to K.I.N.** Add it to your phone's home screen. Add family or partners in Settings → People.
+
+Step-by-step instructions: [Go live](docs/13-go-live.md).
+
+## What it costs (honestly)
+
+| | Cost |
+|---|---|
+| Vercel hosting (Hobby) | **Free** — personal, non-commercial use only |
+| Supabase database | **Free** — 2 projects; a free project pauses after a week with no use (one-click restore) |
+| **Claude API (K.I.N.'s brain)** | **Pay per use — not free.** Default model Haiku 5.5: $0.10 / $0.50 per million tokens in/out ≈ **$0.0006 per typical message** (≈ $0.50 for 900 messages). Sonnet ≈ 20×, Opus ≈ 40×. Web search (off by default): $10 per 1,000 searches. |
+| Browser voice | **Free** |
+| ElevenLabs premium voice | Optional — free plan with monthly credits; paid plans from a few dollars a month |
+
+Every K.I.N. reply shows its estimated cost, and **Settings** shows this month's total. Prices checked 3 Dec 2026 — full details, worked examples and sources: [What it costs](docs/14-costs.md).
+
+## Where your data goes
+
+You deploy **your own** copy with **your own** accounts — nobody else (including whoever shared this template) can see your data. Your data lives in your Supabase project; messages to K.I.N. go to the Claude API to be answered; Chrome sends mic audio to Google for speech-to-text when you tap the mic. Sign-ups are closed: only you and the people you add can get in. No analytics or tracking. Full list: [Where your data goes](docs/15-privacy.md).
 
 ## Features
 
 - **Command Center** home screen: K.I.N. in the middle (a living star that reacts as it listens, thinks and speaks), with the clock, an on-track gauge, coming up, alerts, active tasks, quick actions and all your areas around it.
-- **Sunny daytime design**: sky-to-sunset gradients, glass panels, bold condensed headings.
+- **K.I.N.**: voice or text in, voice and text out. Answers questions and auto-files tasks (with due dates), notes, ideas and new categories.
+- **Personal / Business modes**, each with categories that hold context (memory), tasks, notes and conversation history.
+- **People**: add someone with a password, choose Personal/Business and edit/view-only. Enforced by the database.
+- **Cost transparency**: per-reply estimate, monthly usage, model picker with prices.
+- **Built-in docs** at `/docs` and an ⓘ on every screen. **Backup** download in Settings.
+- **Claude Code** slash commands (`/brief`, `/capture`, `/weekly-review`, `/cursor-prompt` …) for working from Cursor.
 
-- **K.I.N.**: voice or text in, voice and text out. Answers questions (with web search) and auto-files tasks, notes, ideas and new categories, so you just talk.
-- **Personal / Business modes**: separate dashboards, each split into categories (Home & Bills, Credit Repair, Kids Schedule, Trips… / Company, Ideas, Finance, Marketing…).
-- **Categories** with context (memory), tasks with due dates, a dated notes log, and conversation history.
-- **Built-in docs** at `/docs` explaining every piece, plus **ⓘ buttons** with one-line meanings everywhere.
-- **Claude Code integration**: `/brief`, `/capture`, `/talk`, `/weekly-review`, `/cursor-prompt` and more, working on the same data.
-- **Local or cloud**: plain markdown files on your computer with no accounts needed, or Supabase for logins, any-device access and **sharing** (per mode, edit or view-only).
-- **Template-ready**: `npm run make-template` creates a clean copy with no personal data, after a privacy scan.
-
-## Deploy
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FLouis-Diggs-AI-Platform-Labs%2Fpublic-five-hq-template&project-name=five-hq&repository-name=five-hq&env=ANTHROPIC_API_KEY%2CNEXT_PUBLIC_OWNER_NAME&envDescription=Your%20Claude%20API%20key%20(console.anthropic.com)%20and%20the%20name%20K.I.N.%20should%20call%20you.&envLink=https%3A%2F%2Fgithub.com%2FLouis-Diggs-AI-Platform-Labs%2Fpublic-five-hq-template%2Fblob%2Fmain%2Fdocs%2F13-go-live.md)
-
-One click copies this project to your GitHub and deploys it. It starts in demo mode; follow [Go live](docs/13-go-live.md) to add your own database and logins.
-
-Step-by-step: [Go live](docs/13-go-live.md) (GitHub → Supabase → Vercel, about 15 minutes).
-
-## Run it on your computer
+## Run it on your computer instead
 
 ```bash
 npm install
-cp .env.example .env.local     # add ANTHROPIC_API_KEY + your name
+cp .env.example .env.local     # add ANTHROPIC_API_KEY (optional)
 npm run vault:init             # demo data (or: npm run vault:init -- --blank)
 npm run dev                    # http://localhost:3000
 ```
 
-No API key? It still runs in offline mode (keyword filing, no answers), which is fine for a quick look.
-
-Then in Cursor's terminal: `claude` → `/brief`.
+No key? It still runs in offline mode (keyword filing, no answers).
 
 ## Docs
 
-Everything is explained in the app under **Docs**, or in [`docs/`](docs):
-overview · setup · dashboard · K.I.N. · Claude Code · data · deploy · sharing · template · code map · customize · troubleshooting.
+Everything is explained in the app under **Docs**, or in [`docs/`](docs): overview · setup · dashboard · K.I.N. · Claude Code · data · deploy · sharing · template · code map · customize · troubleshooting · go live · costs · privacy.
 
-## Privacy
-
-Your data lives in `vault/` (git-ignored) or your own Supabase project. Keys live in `.env.local` / `.env.sync` (git-ignored). The code contains no personal information.
+Built with Next.js · Claude · Supabase · Vercel.

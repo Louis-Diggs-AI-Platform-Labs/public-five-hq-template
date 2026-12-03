@@ -2,13 +2,15 @@ import Link from 'next/link';
 import InfoTip from '@/components/InfoTip';
 import Assistant from '@/components/Assistant';
 import { config, modeLabel, today, type Mode } from '@/lib/config';
-import { getStore } from '@/lib/store';
+import { requireStore } from '@/lib/store';
 
 export default async function ModeHome({ params }: { params: Promise<{ mode: string }> }) {
   const mode = (await params).mode as Mode;
-  const store = await getStore();
+  const store = await requireStore();
   const cats = await store.listCategories(mode);
-  const t = today();
+  const settings = await store.getSettings();
+  const me = await store.me();
+  const t = today(settings.timezone);
   const week = new Date(Date.parse(t) + 7 * 864e5).toISOString().slice(0, 10);
 
   const upcoming: { text: string; due: string; title: string; slug: string }[] = [];
@@ -24,7 +26,7 @@ export default async function ModeHome({ params }: { params: Promise<{ mode: str
   const totalOpen = cats.reduce((s, c) => s + c.openTasks, 0);
   const overdue = cats.reduce((s, c) => s + c.overdue, 0);
   const dueSoon = cats.reduce((s, c) => s + c.dueSoon, 0);
-  const dateLabel = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: config.timezone }).format(new Date());
+  const dateLabel = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: settings.timezone }).format(new Date());
 
   return (
     <div className="overview">
@@ -54,7 +56,7 @@ export default async function ModeHome({ params }: { params: Promise<{ mode: str
       </div>
 
       <div className="overview-grid">
-        <Assistant assistantName={config.assistantName} ownerName={config.ownerName} mode={mode} />
+        <Assistant assistantName={config.assistantName} ownerName={me.name} mode={mode} />
 
         <div className="panel">
           <h3>Coming up</h3>

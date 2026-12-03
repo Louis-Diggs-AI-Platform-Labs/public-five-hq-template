@@ -13,7 +13,7 @@ export default function PasswordForm() {
     setMsg(null);
     if (pw.length < 8) return setMsg({ ok: false, text: 'Use at least 8 characters.' });
     if (pw !== pw2) return setMsg({ ok: false, text: 'The two passwords don’t match.' });
-    const sb = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
+    const sb = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!);
     const { error } = await sb.auth.updateUser({ password: pw });
     if (error) return setMsg({ ok: false, text: error.message });
     setPw('');

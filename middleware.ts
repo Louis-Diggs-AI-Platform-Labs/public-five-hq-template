@@ -5,7 +5,7 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { UNLOCK_COOKIE } from './lib/cookies';
 
-const PUBLIC = ['/login', '/auth', '/unlock', '/api/unlock', '/docs'];
+const PUBLIC = ['/login', '/auth', '/unlock', '/api/unlock', '/docs', '/setup', '/api/setup', '/icon.svg'];
 
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
@@ -18,7 +18,7 @@ export async function middleware(req: NextRequest) {
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return NextResponse.next(); // local mode: no logins
 
   let res = NextResponse.next({ request: req });

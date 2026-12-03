@@ -12,7 +12,7 @@
 | `vault/` | **Your private data.** Git-ignored. |
 | `vault.example/` | Fictional demo data that ships with the template. |
 | `docs/` | These docs. Shown in the app at `/docs`. Number prefix = order. |
-| `supabase/migrations/0001_five_hq.sql` | Creates every cloud table, security rule and the new-user setup. Run once in Supabase. |
+| `supabase/migrations/*.sql` | Database scripts, run in order by `/setup` (or pasted by hand). `0001` = tables + security; `0002` = closed sign-ups, settings, usage log. |
 | `scripts/` | Command-line helpers (below). |
 | `.env.example` | Every setting, explained. Copy to `.env.local`. |
 | `middleware.ts` | Runs before every request: the optional demo access code, and the login check in cloud mode. |
@@ -25,18 +25,23 @@
 | `layout.tsx` | The frame on every page: top bar, mode switch, Local/Cloud badge, Docs/Settings links. |
 | `globals.css` | All styling: the sunny daytime theme. Colors and fonts are variables at the top. |
 | `page.tsx` | `/` → the **Command Center** (home). |
+| `setup/page.tsx` | `/setup` → first-run setup: connect database, install tables, create the owner's login, add the Claude key. |
 | `lab/page.tsx` | `/lab` → the K.I.N. visual lab (state buttons, simulated voice, live mic). |
 | `[mode]/layout.tsx` | Sidebar with the mode's categories + "New category". |
 | `[mode]/page.tsx` | Mode overview: stats, K.I.N., Coming up, category cards. |
 | `[mode]/[category]/page.tsx` | Category page: tasks, notes, context, history, side K.I.N. |
 | `docs/…` | The documentation area and glossary page. |
 | `settings/page.tsx` | Setup status, voice, sharing, workspace switcher. |
-| `login/`, `auth/callback/` | Email sign-in for cloud mode. |
+| `login/`, `auth/callback/`, `auth/signout/` | Sign in (password or email link), and sign out on this device. |
 | `unlock/` | Access-code page for a protected demo. |
 | `api/assistant` | **The assistant.** POST a message → reply + filed items. GET → conversation history. |
 | `api/tasks`, `api/notes`, `api/categories` | Add / tick off tasks, add notes, create categories. |
 | `api/share`, `api/workspace` | Invite/remove people; switch workspace (cloud). |
-| `api/tts` | Optional ElevenLabs voice. |
+| `api/tts` | Optional ElevenLabs voice (logs characters for usage). |
+| `api/setup` | Setup status, one-click database install, owner login creation (only while no owner exists). |
+| `api/settings` | In-app settings (model, web search, name, time zone) and this month's usage. |
+| `api/people` | Owner-only: add a person with a password, reset passwords, list people. |
+| `api/export` | Download a backup of everything you can see. |
 | `api/unlock` | Checks the demo access code. |
 
 ## `components/` — pieces of the screen
@@ -54,7 +59,12 @@
 | `TaskList.tsx`, `NoteList.tsx` | Task checkboxes + add form; notes log + add form. |
 | `NewCategory.tsx` | Sidebar "+ New category" form. |
 | `Markdown.tsx` | Renders CONTEXT and docs (blocks raw HTML for safety). |
-| `SharePanel.tsx`, `WorkspaceSwitcher.tsx`, `VoiceSettings.tsx`, `SideLink.tsx` | Settings and navigation pieces. |
+| `SetupWizard.tsx` | The step-by-step setup screen. |
+| `BrainSettings.tsx` | Settings → K.I.N.'s brain: model, web search, prices, monthly usage and cost. |
+| `PeoplePanel.tsx` | Settings → People: add/reset/remove people. |
+| `CostFacts.tsx` | The "what this costs" table shown in Setup and Settings. |
+| `LoginForm.tsx`, `PasswordForm.tsx`, `SignOut.tsx` | Sign-in, change password, sign out. |
+| `SharePanel.tsx`, `WorkspaceSwitcher.tsx`, `VoiceSettings.tsx`, `SideLink.tsx` | Settings and navigation pieces (SharePanel is the fallback when the server key is missing). |
 
 ## `lib/` — the logic
 
@@ -63,6 +73,11 @@
 | `config.ts` | Reads every setting from environment variables. Decides local vs cloud. |
 | `glossary.ts` | All ⓘ texts. |
 | `dashboard.ts` | Gathers everything the Command Center shows in one pass. |
+| `pricing.ts` | **Published Claude prices** and the cost estimate. Update the table and `PRICES_CHECKED` when prices change. |
+| `settings.ts` | In-app settings and their defaults. |
+| `usage.ts` | Adds up usage for Settings. |
+| `setup.ts` | Setup status, running database migrations, creating the owner. |
+| `supabase/admin.ts` | Server-only full-access client, used only by setup and owner actions. |
 | `docs.ts` | Loads `docs/*.md`. |
 | `vault-format.ts` | Reads/writes the task, note and CONTEXT formats. |
 | `store/types.ts` | The `Store` interface: the one set of functions every screen and the assistant use. |

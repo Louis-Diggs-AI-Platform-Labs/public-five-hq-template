@@ -36,7 +36,9 @@ export interface DashboardData {
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 
 export async function loadDashboard(store: Store): Promise<DashboardData> {
-  const t = today();
+  const settings = await store.getSettings();
+  const me = await store.me();
+  const t = today(settings.timezone);
   const week = addDays(t, 7);
   const modes = await store.allowedModes();
   const tasks: DashTask[] = [];
@@ -67,7 +69,7 @@ export async function loadDashboard(store: Store): Promise<DashboardData> {
   const inbox = await store.readInbox();
 
   return {
-    ownerName: config.ownerName,
+    ownerName: me.name,
     assistantName: config.assistantName,
     storage: storageMode(),
     aiReady: !!config.anthropicKey,

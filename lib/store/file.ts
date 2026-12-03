@@ -3,7 +3,9 @@
 // K.I.N. and Claude Code always see the same data.
 import { promises as fs, existsSync } from 'fs';
 import path from 'path';
-import { MODES, type Mode, today } from '../config';
+import { config, MODES, type Mode, today } from '../config';
+import { withDefaults, type AppSettings } from '../settings';
+import { summarize } from '../usage';
 import {
   formatContext,
   formatNote,
@@ -13,7 +15,7 @@ import {
   parseTasks,
   toggleTaskInMarkdown,
 } from '../vault-format';
-import type { Category, CategorySummary, LogEntry, Note, Store, Task } from './types';
+import type { Category, CategorySummary, LogEntry, Note, Store, Task, UsageEntry } from './types';
 
 const ROOT = process.cwd();
 let resolvedRoot: string | null = null;
@@ -59,8 +61,16 @@ async function appendLine(file: string, header: string, line: string) {
   await fs.writeFile(file, base + line + '\n');
 }
 
-function counts(tasks: Task[]) {
-  const t = today();
+async function readSettings(): Promise<AppSettings> {
+  try {
+    return withDefaults(JSON.parse(await read(path.join(await vaultRoot(), 'settings.json')) || '{}'));
+  } catch {
+    return withDefaults({});
+  }
+}
+
+function counts(tasks: Task[], tz?: string) {
+  const t = today(tz);
   const week = new Date(Date.parse(t) + 7 * 864e5).toISOString().slice(0, 10);
   const open = tasks.filter((x) => !x.done);
   return {
@@ -76,6 +86,7 @@ async function loadCategory(mode: Mode, slug: string): Promise<Category | null> 
   const ctx = parseContext(await read(path.join(dir, 'CONTEXT.md')), slug);
   const tasks = parseTasks(await read(path.join(dir, 'tasks.md')));
   const notes = parseNotes(await read(path.join(dir, 'notes.md')));
+  const tz = (await readSettings()).timezone;
   return {
     mode,
     slug,
@@ -84,7 +95,7 @@ async function loadCategory(mode: Mode, slug: string): Promise<Category | null> 
     context: ctx.body,
     tasks,
     notes,
-    ...counts(tasks),
+    ...counts(tasks, tz),
   };
 }
 
@@ -143,13 +154,13 @@ export function fileStore(): Store {
     },
     async addNote(mode, slug, text, date) {
       const file = path.join(await vaultRoot(), mode, slug, 'notes.md');
-      const d = date || today();
+      const d = date || today((await readSettings()).timezone);
       await appendLine(file, 'Notes', formatNote(d, text));
       const notes = parseNotes(await read(file));
       return notes[notes.length - 1] as Note;
     },
     async addInbox(text) {
-      await appendLine(path.join(await vaultRoot(), 'inbox.md'), 'Inbox', formatNote(today(), text));
+      await appendLine(path.join(await vaultRoot(), 'inbox.md'), 'Inbox', formatNote(today((await readSettings()).timezone), text));
     },
     async readInbox() {
       return parseNotes(await read(path.join(await vaultRoot(), 'inbox.md'))).map(({ date, text }) => ({ date, text }));
@@ -174,6 +185,29 @@ export function fileStore(): Store {
       if (filter.mode) rows = rows.filter((r) => r.mode === filter.mode);
       if (filter.category) rows = rows.filter((r) => r.category === filter.category);
       return rows.slice(-(filter.limit ?? 50));
+    },
+    getSettings: readSettings,
+    async saveSettings(patch) {
+      const cur = await readSettings();
+      await fs.writeFile(path.join(await vaultRoot(), 'settings.json'), JSON.stringify({ ...cur, ...patch }, null, 2) + '\n');
+    },
+    async recordUsage(entry) {
+      await fs.appendFile(path.join(await vaultRoot(), 'usage.jsonl'), JSON.stringify(entry) + '\n');
+    },
+    async usageSummary(since) {
+      const raw = await read(path.join(await vaultRoot(), 'usage.jsonl'));
+      const rows = raw.split('\n').filter(Boolean).flatMap((l) => {
+        try {
+          return [JSON.parse(l) as UsageEntry];
+        } catch {
+          return [];
+        }
+      });
+      return summarize(rows, since);
+    },
+    async me() {
+      const s = await readSettings();
+      return { name: s.ownerName || config.ownerName, email: '', isOwner: true };
     },
   };
 }

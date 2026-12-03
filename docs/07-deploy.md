@@ -1,6 +1,6 @@
-# Deploy & cloud mode (GitHub → Supabase → Vercel)
+# Deploy & cloud mode (manual path)
 
-> Put it online so you can use it from your phone, log in, and share. About 20 minutes.
+> The detailed, manual way to put it online. Most people should use **Go live** (Deploy button + one-click setup) instead.
 
 This uses the same stack you already know: **GitHub** for the code, **Supabase** for the database and logins, **Vercel** for hosting.
 
@@ -18,11 +18,11 @@ gh repo create five-hq --private --source . --push
 ## 2. Create the Supabase project
 
 1. supabase.com → **New project**. Save the database password somewhere safe.
-2. **SQL Editor** → New query → paste all of `supabase/migrations/0001_five_hq.sql` → **Run**.
+2. Tables: after deploying, open your site's **/setup** page. It installs them with one click if `POSTGRES_URL_NON_POOLING` is set, or gives you a script to paste into **SQL Editor** → **Run**.
 3. **Authentication → URL Configuration**:
    - Site URL: your Vercel URL (e.g. `https://five-hq-yourname.vercel.app`) — you can update this after step 3.
    - Redirect URLs: add `https://<your-vercel-url>/auth/callback` and `http://localhost:3000/auth/callback`.
-4. **Project Settings → API**: copy the **Project URL**, the **anon public** key, and the **service_role** key (keep this one secret).
+4. **Project Settings → API Keys**: copy the **Project URL**, the **publishable** (or legacy anon) key, and the **secret** (or legacy service_role) key. The secret key is server-only: it goes in Vercel's environment variables (never in a `NEXT_PUBLIC_` variable or in code).
 
 ## 3. Deploy on Vercel
 
@@ -32,13 +32,14 @@ gh repo create five-hq --private --source . --push
 | Name | Value |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key (or use `NEXT_PUBLIC_SUPABASE_ANON_KEY` with the legacy anon key) |
+| `SUPABASE_SECRET_KEY` | secret key (or `SUPABASE_SERVICE_ROLE_KEY`). Server-only. Lets Setup create your login and Settings → People add people without email. |
 | `ANTHROPIC_API_KEY` | your Claude key |
 | `NEXT_PUBLIC_OWNER_NAME` | your first name |
 | `FIVE_TIMEZONE` | e.g. `America/New_York` |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | optional premium voice |
 
-   **Do not** add `SUPABASE_SERVICE_ROLE_KEY` to Vercel. It's only for the sync script on your computer.
+   Easiest of all: skip the manual Supabase steps and use Vercel → **Storage → Create Database → Supabase**, which creates the project and adds all of these for you. See **Go live**.
 3. **Deploy.** Open the URL → you'll see **Sign in** → enter your email → click the link in the email.
 
 Your workspace is created automatically with starter categories.
@@ -49,7 +50,7 @@ Your workspace is created automatically with starter categories.
 2. Create a file called **`.env.sync`** in the project root (it's git-ignored):
    ```
    NEXT_PUBLIC_SUPABASE_URL=...
-   SUPABASE_SERVICE_ROLE_KEY=...
+   SUPABASE_SECRET_KEY=...   # or SUPABASE_SERVICE_ROLE_KEY
    FIVE_WORKSPACE_ID=...
    ```
 3. `npm run sync` — pushes your `vault/` up and pulls anything from the website down.
@@ -63,3 +64,7 @@ Push to GitHub → Vercel redeploys automatically. If a future version adds a ne
 ## Protecting a public demo
 
 Deploying the template as a public demo with your API key? Set `DEMO_ACCESS_CODE` in Vercel. Visitors must enter the code before they can use the site (and spend your API credits). Without Supabase, a Vercel demo uses a scratch copy of the demo data that resets on each deploy.
+
+## Updating an existing install
+
+When a new version adds database changes (for example `0002_easy_mode.sql`: closed sign-ups, in-app settings and the usage log), sign in as the owner and open **/setup** → **Update database**. If automatic install isn't available, Setup shows a **Copy setup script** button: paste it into Supabase → SQL Editor → Run. Every script is safe to run more than once.

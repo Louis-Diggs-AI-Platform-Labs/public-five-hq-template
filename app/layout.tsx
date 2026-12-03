@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import ModeSwitch from '@/components/ModeSwitch';
 import InfoTip from '@/components/InfoTip';
-import { config, MODES, storageMode } from '@/lib/config';
+import { config, isEphemeralDemo, MODES, storageMode } from '@/lib/config';
 import { getStore } from '@/lib/store';
 import { supabaseServer } from '@/lib/supabase/server';
 import SignOut from '@/components/SignOut';
@@ -68,6 +68,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {email && <SignOut email={email} compact />}
           </nav>
         </header>
+        {isEphemeralDemo() && (
+          <div className="demo-banner" role="status">
+            <b>Demo mode</b> — nothing you add here is saved permanently. <Link href="/setup">Connect a free database to keep your data →</Link>{' '}
+            <InfoTip id="demo" />
+          </div>
+        )}
         {children}
       </body>
     </html>

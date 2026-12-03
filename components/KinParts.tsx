@@ -5,6 +5,7 @@ import { forwardRef } from 'react';
 import InfoTip from './InfoTip';
 import type { KinState } from './KinStar';
 import type { useKin } from './useKin';
+import { formatUsd } from '@/lib/pricing';
 
 type Kin = ReturnType<typeof useKin>;
 
@@ -47,6 +48,11 @@ export const KinLog = forwardRef<HTMLDivElement, { kin: Kin; greeting: string; l
               {m.offline && (
                 <span className="chip warn">
                   Offline mode <InfoTip id="offline" />
+                </span>
+              )}
+              {m.usage && (
+                <span className="chip cost" title={`${m.usage.model}: ${m.usage.inputTokens.toLocaleString()} tokens in, ${m.usage.outputTokens.toLocaleString()} out${m.usage.webSearches ? `, ${m.usage.webSearches} web search(es)` : ''}`}>
+                  ≈ {formatUsd(m.usage.costUsd)} <InfoTip id="cost" />
                 </span>
               )}
               <button className="link-btn" onClick={() => kin.replay(m.text)} aria-label="Play this reply">

@@ -1,4 +1,5 @@
 import type { Mode } from '../config';
+import type { AppSettings } from '../settings';
 
 export interface Task {
   id: string;
@@ -37,11 +38,40 @@ export interface LogEntry {
   category?: string;
 }
 
+export interface UsageEntry {
+  at: string;
+  kind: 'assistant' | 'voice';
+  model?: string;
+  inputTokens: number;
+  outputTokens: number;
+  webSearches: number;
+  characters: number;
+  costUsd: number;
+}
+
+export interface UsageSummary {
+  since: string;
+  messages: number;
+  inputTokens: number;
+  outputTokens: number;
+  webSearches: number;
+  voiceCharacters: number;
+  costUsd: number;
+  byModel: { model: string; messages: number; costUsd: number }[];
+}
+
+export interface Me {
+  name: string;
+  email: string;
+  isOwner: boolean;
+}
+
 export interface Workspace {
   id: string;
   name: string;
   role: 'owner' | 'editor' | 'viewer';
   modes: Mode[];
+  settings?: Partial<AppSettings>;
 }
 
 /**
@@ -65,4 +95,11 @@ export interface Store {
   readInbox(): Promise<{ date: string; text: string }[]>;
   appendLog(entries: LogEntry[]): Promise<void>;
   readLog(filter?: { mode?: Mode; category?: string; limit?: number }): Promise<LogEntry[]>;
+  /** Settings changeable in the app (model, web search, name, time zone). */
+  getSettings(): Promise<AppSettings>;
+  saveSettings(patch: Partial<AppSettings>): Promise<void>;
+  recordUsage(entry: UsageEntry): Promise<void>;
+  usageSummary(sinceIso: string): Promise<UsageSummary>;
+  /** Who is using the app right now (for greetings and permissions). */
+  me(): Promise<Me>;
 }

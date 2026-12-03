@@ -6,15 +6,17 @@ import Markdown from '@/components/Markdown';
 import NoteList from '@/components/NoteList';
 import TaskList from '@/components/TaskList';
 import { config, modeLabel, today, type Mode } from '@/lib/config';
-import { getStore } from '@/lib/store';
+import { requireStore } from '@/lib/store';
 import { isBlankContext } from '@/lib/vault-format';
 
 export default async function CategoryPage({ params }: { params: Promise<{ mode: string; category: string }> }) {
   const { mode, category } = (await params) as { mode: Mode; category: string };
-  const store = await getStore();
+  const store = await requireStore();
   const cat = await store.getCategory(mode, category);
   if (!cat) notFound();
   const canWrite = await store.canWrite();
+  const settings = await store.getSettings();
+  const me = await store.me();
   const log = await store.readLog({ mode, category, limit: 20 });
   const hasContext = !isBlankContext(cat.context);
 
@@ -36,7 +38,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ mode:
             <h3>
               Tasks <InfoTip id="tasks" />
             </h3>
-            <TaskList mode={mode} category={category} tasks={cat.tasks} today={today()} canWrite={canWrite} />
+            <TaskList mode={mode} category={category} tasks={cat.tasks} today={today(settings.timezone)} canWrite={canWrite} />
           </section>
 
           <section className="panel">
@@ -86,7 +88,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ mode:
         <div className="sticky">
           <Assistant
             assistantName={config.assistantName}
-            ownerName={config.ownerName}
+            ownerName={me.name}
             mode={mode}
             category={category}
             categoryTitle={cat.title}

@@ -1,15 +1,9 @@
 import CommandCenter from '@/components/CommandCenter';
 import { loadDashboard } from '@/lib/dashboard';
-import { getStore } from '@/lib/store';
-import { redirect } from 'next/navigation';
+import { requireStore } from '@/lib/store';
 
 export default async function Home() {
-  let store;
-  try {
-    store = await getStore();
-  } catch {
-    redirect('/login');
-  }
+  const store = await requireStore();
   const data = await loadDashboard(store);
   return <CommandCenter data={data} />;
 }

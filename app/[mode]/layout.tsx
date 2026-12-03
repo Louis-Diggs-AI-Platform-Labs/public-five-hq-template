@@ -4,7 +4,7 @@ import InfoTip from '@/components/InfoTip';
 import NewCategory from '@/components/NewCategory';
 import SideLink from '@/components/SideLink';
 import { isMode, modeLabel } from '@/lib/config';
-import { getStore } from '@/lib/store';
+import { requireStore } from '@/lib/store';
 
 export default async function ModeLayout({
   children,
@@ -15,7 +15,7 @@ export default async function ModeLayout({
 }) {
   const { mode } = await params;
   if (!isMode(mode)) notFound();
-  const store = await getStore();
+  const store = await requireStore();
   if (!(await store.allowedModes()).includes(mode)) notFound();
   const cats = await store.listCategories(mode);
   const canWrite = await store.canWrite();

@@ -13,6 +13,7 @@ export interface KinMsg {
   topic?: { mode: string; category: string; title: string } | null;
   offline?: boolean;
   error?: boolean;
+  usage?: { model: string; inputTokens: number; outputTokens: number; webSearches: number; costUsd: number | null };
 }
 
 const CHAT_KEY = 'five_chat';
@@ -125,7 +126,7 @@ export function useKin(opts: { mode?: string; category?: string } = {}) {
         });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Request failed');
-        setMsgs((m) => [...m, { role: 'assistant', text: d.reply, filed: d.filed, topic: d.topic, offline: d.offline }]);
+        setMsgs((m) => [...m, { role: 'assistant', text: d.reply, filed: d.filed, topic: d.topic, offline: d.offline, usage: d.usage }]);
         if (d.filed?.length) router.refresh();
         if (voiceOut) {
           setState('speaking');

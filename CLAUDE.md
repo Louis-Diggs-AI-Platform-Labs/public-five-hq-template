@@ -68,7 +68,8 @@ mortgage application?").
    and ready-to-paste prompts (`/cursor-prompt`), not code.
 7. Code changes to THIS app are fine when asked. After changing it: `npm run typecheck`,
    update the matching page in `docs/`, and add/adjust the ⓘ text in `lib/glossary.ts`.
-8. Before sharing or publishing: `npm run make-template` builds a clean copy with no `vault/`
+8. Prices shown to users come from `lib/pricing.ts`. If you change models or learn of a price change, update that table, `PRICES_CHECKED`, and `docs/14-costs.md` together. Never present an estimate as an exact bill.
+9. Before sharing or publishing: `npm run make-template` builds a clean copy with no `vault/`
    and no `.env*`, and fails if it finds a word from `.template-blocklist`.
 
 ## Slash commands (in `.claude/commands/`)

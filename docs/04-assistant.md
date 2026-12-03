@@ -8,7 +8,7 @@
 2. **The dashboard sends your message** to `/api/assistant` with the last ~12 messages so it remembers the conversation.
 3. **The server gathers your F.I.V.E. HQ** — every category's title, summary, context, open tasks (with ids and due dates) and recent notes, plus each mode's standing rules — and sends it to **Claude** with instructions (`lib/assistant/brain.ts`).
 4. **Claude decides two things at once:**
-   - **The reply** — answer your question, using your data and, if needed, a quick **web search** (for current prices, rates, rules, news).
+   - **The reply** — answer your question, using your data and, if you've turned it on, a quick **web search** (for current prices, rates, rules, news).
    - **What to file** — a list of actions: add a task (with a due date if you mentioned one), add a note, mark a task done, create a new category, or put it in the Inbox if it can't tell.
 5. **The server carries out the actions** — checking each one is valid (real category, a mode you're allowed in) — and saves the conversation under the topic it was about.
 6. **You get the reply** as text, plus chips showing what was filed (click one to go there), and, if **Voice replies** is on, it reads the answer out loud.
@@ -67,13 +67,15 @@ No `ANTHROPIC_API_KEY`? It still works as a keyword sorter (`lib/assistant/fallb
 |---|---|
 | `NEXT_PUBLIC_ASSISTANT_NAME` | Its name (default K.I.N.) |
 | `NEXT_PUBLIC_OWNER_NAME` | What it calls you |
-| `ANTHROPIC_MODEL` | Which Claude model (default `claude-sonnet-5-5`; `claude-haiku-5-5` is cheaper and faster, `claude-opus-5-5` is the most capable) |
-| `ASSISTANT_WEB_SEARCH` | `false` turns off web lookups |
+| **Settings → K.I.N.'s brain** | Pick the model (Haiku is the default and cheapest; Sonnet and Opus cost more) and turn web search on or off. No redeploy needed. |
+| `ANTHROPIC_MODEL`, `ASSISTANT_WEB_SEARCH` | Optional defaults for a brand-new install (Settings overrides them). |
+| `ELEVENLABS_MODEL` | Premium voice model (default `eleven_flash_v2_5`, ElevenLabs' fast, lower-cost model). |
 | `FIVE_TIMEZONE` | Used to turn "Friday" into a date |
 
 To change its personality or filing rules, edit the `systemPrompt` function in `lib/assistant/brain.ts`.
 
 ## Cost and privacy
 
+- Each reply shows its estimated cost; Settings shows this month's total. Full details: **What it costs**.
 - Each message is one Claude API call (plus any web searches). Your categories, tasks and recent notes are sent along so it can answer about them, so a big vault means a longer (more expensive) request. Sonnet is a good balance; switch to Haiku to cut cost.
 - Messages go to Anthropic's API under your key. Conversations are saved in `vault/assistant-log.jsonl` (local) or the `messages` table (cloud, private to each user).

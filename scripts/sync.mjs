@@ -12,11 +12,11 @@ import {
 
 loadEnv();
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ws = process.env.FIVE_WORKSPACE_ID;
 const missing = [
   !url && 'NEXT_PUBLIC_SUPABASE_URL',
-  !serviceKey && 'SUPABASE_SERVICE_ROLE_KEY',
+  !serviceKey && 'SUPABASE_SECRET_KEY',
   !ws && 'FIVE_WORKSPACE_ID',
 ].filter(Boolean);
 if (missing.length) {

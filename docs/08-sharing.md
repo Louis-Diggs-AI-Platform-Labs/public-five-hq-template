@@ -6,31 +6,25 @@
 
 Good for a spouse, a business partner, or an assistant.
 
-### Step 1: say what they can see
+### Add someone (Settings → People)
 
-**Settings → Sharing** → enter their email → choose **Personal**, **Business** or both → **Can edit** or **View only** → **Invite**.
+1. **Settings → People**: their first name, their email (this is their login name; nothing is sent to it) and a temporary password (one is suggested for you).
+2. Choose **Personal**, **Business** or both, and **Can edit** or **View only** → **Add person**.
+3. Give them your site's address and the temporary password (text it or tell them in person).
+4. They open the site → **Sign in → Password**. They can change the password in **Settings → Your login**.
 
-This only *saves* the permission. It doesn't send anything. Access is applied the moment they sign in with that email, by any method below.
+Forgot their password? **Settings → People → Reset password** gives them a new temporary one. **Remove** takes their access away immediately.
 
-### Step 2: give them a way to sign in
+No email service is needed for any of this.
 
-**Way 1 — Password (no email needed, recommended to start)**
+> If Settings → People only shows an email box (no password), your deployment is missing the Supabase secret key. Add `SUPABASE_SECRET_KEY` (see **Go live**) and redeploy, or use the manual way: Supabase → Authentication → Users → **Add user** with the same email and **Auto Confirm User** ticked.
 
-1. Supabase → **Authentication → Users → Add user → Create new user**.
-2. Enter **the same email** you invited, a temporary password, and tick **Auto Confirm User** → **Create user**.
-3. Send them your site's link and the temporary password (text it, tell them in person).
-4. They open the site → **Sign in → Password** → email + password. They can set their own password in **Settings → Your login**.
+### Optional: email sign-in links
 
-No email service involved, so this works right away.
+Supabase's built-in email only delivers to members of your Supabase team. To send sign-in links to anyone, connect a custom SMTP service in **Supabase → Authentication → Emails → SMTP Settings**:
 
-**Way 2 — Email sign-in links (needs an email service)**
-
-Supabase's built-in email only delivers to members of your Supabase team. To send links to anyone, connect a custom SMTP service in **Supabase → Authentication → Emails → SMTP Settings**:
-
-- **Resend / Brevo / Postmark** need a domain you own (not a `vercel.app` address). Use a subdomain of a domain you already have, e.g. `mail.yourdomain.com`: add it in the provider, copy the DNS records they give you into your domain's DNS (GoDaddy, Cloudflare, etc.), wait for "Verified", then paste the provider's SMTP settings into Supabase. Sender address like `hq@mail.yourdomain.com`.
-- **No domain?** Gmail works as SMTP for small use: turn on 2-Step Verification in your Google account, create an **App password**, then in Supabase use host `smtp.gmail.com`, port `465`, username = your Gmail address, password = the app password, sender = your Gmail address.
-
-Once that's set, they can use **Sign in → Email me a link**.
+- **Resend / Brevo / Postmark** need a domain you own (not a `vercel.app` address). Use a subdomain like `mail.yourdomain.com`: add it in the provider, copy the DNS records they give you into your domain's DNS, wait for "Verified", then paste the provider's SMTP settings into Supabase.
+- **No domain?** Gmail works for small use: turn on 2-Step Verification, create an **App password**, then use host `smtp.gmail.com`, port `465`, your Gmail address as username and sender, and the app password.
 
 ### Several people, several devices
 
@@ -38,14 +32,14 @@ Once that's set, they can use **Sign in → Email me a link**.
 - To switch people on one device (say you're checking what your partner sees), tap **Sign out**, then sign in with the other email and password. Sign-out also clears K.I.N.'s chat on that screen so the next person doesn't see it.
 - Every person has their own login; nobody needs to share yours.
 
-### Lock the door
+### Who can get in
 
-After everyone you want has an account: **Supabase → Authentication → Sign In / Providers → turn off "Allow new users to sign up"**. Then only people you create in Supabase can get in, so strangers can't make accounts and use your K.I.N. (and your API credits).
+Sign-ups are **closed by default**: only the first person (the owner, created in Setup) gets an F.I.V.E. HQ, and everyone else gets in only when the owner adds them. A stranger who somehow creates an account gets no access to anything, and can't use K.I.N. on your API credits. For belt-and-braces you can also turn off **Allow new users to sign up** in Supabase → Authentication → Sign In / Providers.
 
 ### What they get
 
 - The categories, tasks and notes of the modes you shared, live. Anything they add, you see.
-- Their own K.I.N. that works on the shared data. **Their chats are private to them** and yours to you.
+- Their own K.I.N. that works on the shared data. **Their chats are private to them** and yours to you. Their messages to K.I.N. count toward the owner's Claude bill (Settings shows the total).
 - If they also have their own workspace, they can switch between workspaces in Settings.
 
 Remove someone any time from the same Sharing panel (and delete their user in Supabase if you want them fully gone). Access is enforced by the database (Row Level Security), so a business partner given only **Business** can't see Personal even by calling the API directly.
