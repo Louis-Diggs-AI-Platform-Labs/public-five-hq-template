@@ -385,6 +385,15 @@ a.chip:hover { text-decoration: none; filter: brightness(0.95); }
 .auth h1 { justify-self: center; }
 .orb { justify-self: center; width: 70px; height: 70px; border-radius: 50%; margin-bottom: 6px; background: radial-gradient(circle at 50% 45%, #fff 0 14%, #ffd56a 24%, #ff7a2f 48%, #ff2e88 72%, #7a4dff 100%); box-shadow: 0 0 0 5px #fff, 0 12px 30px rgba(255, 46, 136, 0.45); }
 .orb span { display: none; }
+.seg { display: flex; gap: 4px; padding: 4px; background: rgba(27, 21, 51, 0.06); border-radius: 999px; }
+.seg button { flex: 1; font: 650 13px var(--sans); padding: 8px 10px; border: none; border-radius: 999px; background: none; color: var(--ink-2); cursor: pointer; }
+.seg button.on { background: #fff; color: var(--pink); box-shadow: 0 3px 10px rgba(90, 40, 120, 0.12); }
+.signout { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.signout.compact { margin: 0; }
+.link-signout { font: 650 14px var(--sans); color: var(--ink-2); background: rgba(27, 21, 51, 0.06); border: none; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.link-signout:hover { color: var(--pink); }
+.pw-form { display: grid; gap: 8px; max-width: 380px; }
+.pw-form .btn { justify-self: start; }
 .lab { max-width: 1100px; margin: 0 auto; }
 .lab-stage { height: min(72vh, 680px); margin-top: 20px; }
 .lab-stage .kinstar-stage { border-radius: 22px; box-shadow: 0 20px 50px rgba(27, 21, 51, 0.35); }

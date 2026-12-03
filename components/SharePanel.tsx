@@ -41,7 +41,11 @@ export default function SharePanel() {
     });
     const d = await r.json();
     if (!r.ok) return setMsg(d.error);
-    setMsg(`Invited ${email}. Send them this site’s link — they sign in with that email and get access.`);
+    setMsg(
+      `Saved. ${email} gets access the moment they sign in with that email. ` +
+        `No email is sent. To give them a password login: Supabase → Authentication → Users → Add user → Create new user → ` +
+        `enter ${email} and a temporary password, tick “Auto Confirm User”, then send them this site’s link and the password.`,
+    );
     setEmail('');
     load();
   }
@@ -88,7 +92,8 @@ export default function SharePanel() {
         ))}
       </ul>
       <p className="muted small">
-        Shared people see the same categories, tasks and notes. Their chats with the assistant stay private to them.
+        Shared people see the same categories, tasks and notes. Their chats with K.I.N. stay private to them. They can sign in with a
+        password you create for them (no email needed) or an email link (needs email sending set up in Supabase).
       </p>
     </div>
   );

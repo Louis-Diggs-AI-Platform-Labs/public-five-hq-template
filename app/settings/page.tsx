@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import InfoTip from '@/components/InfoTip';
 import SharePanel from '@/components/SharePanel';
+import PasswordForm from '@/components/PasswordForm';
+import SignOut from '@/components/SignOut';
+import { supabaseServer } from '@/lib/supabase/server';
 import VoiceSettings from '@/components/VoiceSettings';
 import WorkspaceSwitcher from '@/components/WorkspaceSwitcher';
 import { config, storageMode } from '@/lib/config';
@@ -10,6 +13,7 @@ export default async function Settings() {
   const storage = storageMode();
   const workspaces = storage === 'cloud' ? await listWorkspaces() : [];
   const current = storage === 'cloud' ? await currentWorkspace() : null;
+  const email = storage === 'cloud' ? (await (await supabaseServer()).auth.getUser()).data.user?.email || '' : '';
 
   const checks = [
     { ok: !!config.anthropicKey, label: 'Claude API key (K.I.N. brain)', fix: 'Set ANTHROPIC_API_KEY', doc: 'setup' },
@@ -44,6 +48,20 @@ export default async function Settings() {
             Model: <b>{config.model}</b>. Change these in <code>.env.local</code> (or Vercel → Settings → Environment Variables).
           </p>
         </section>
+
+        {storage === 'cloud' && (
+          <section className="panel">
+            <h3>
+              Your login <InfoTip id="login" />
+            </h3>
+            {email && <SignOut email={email} />}
+            <PasswordForm />
+            <p className="muted small">
+              Using another device? Sign in there with the same email and password — each device stays signed in on its own.
+              Sign out here to switch to a different person on this device.
+            </p>
+          </section>
+        )}
 
         <section className="panel">
           <h3>

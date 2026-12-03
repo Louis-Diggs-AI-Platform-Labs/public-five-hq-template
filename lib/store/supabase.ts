@@ -13,6 +13,8 @@ export async function listWorkspaces(): Promise<Workspace[]> {
   const sb = await supabaseServer();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return [];
+  // Apply any invites sent to this email (works for every sign-in method).
+  await sb.rpc('accept_my_invites');
   const { data } = await sb
     .from('workspace_members')
     .select('role, modes, workspaces(id, name)')

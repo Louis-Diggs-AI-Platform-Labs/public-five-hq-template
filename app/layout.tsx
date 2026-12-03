@@ -4,6 +4,8 @@ import ModeSwitch from '@/components/ModeSwitch';
 import InfoTip from '@/components/InfoTip';
 import { config, MODES, storageMode } from '@/lib/config';
 import { getStore } from '@/lib/store';
+import { supabaseServer } from '@/lib/supabase/server';
+import SignOut from '@/components/SignOut';
 import '@fontsource/anton/400.css';
 import '@fontsource-variable/inter';
 import './globals.css';
@@ -26,6 +28,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     /* signed out */
   }
   const storage = storageMode();
+  let email = '';
+  if (storage === 'cloud') {
+    try {
+      email = (await (await supabaseServer()).auth.getUser()).data.user?.email || '';
+    } catch {}
+  }
   return (
     <html lang="en">
       <body>
@@ -57,6 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </span>
             <Link href="/docs">Docs</Link>
             <Link href="/settings">Settings</Link>
+            {email && <SignOut email={email} compact />}
           </nav>
         </header>
         {children}

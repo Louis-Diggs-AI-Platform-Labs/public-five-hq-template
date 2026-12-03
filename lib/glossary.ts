@@ -114,6 +114,11 @@ export const glossary: Record<string, GlossaryItem> = {
     short: 'Invite someone by email. Choose Personal, Business or both, and whether they can edit or only view. Needs cloud mode.',
     doc: 'sharing',
   },
+  login: {
+    term: 'Your login',
+    short: 'Who is signed in on this device. Set your password here, or sign out to switch people. Each device signs in separately.',
+    doc: 'sharing',
+  },
   workspace: {
     term: 'Workspace',
     short: 'One complete F.I.V.E. HQ. You own one; people who share theirs with you appear here too, and you can switch between them.',

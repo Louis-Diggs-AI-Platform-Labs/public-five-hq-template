@@ -13,6 +13,7 @@
 | Answers are slow | Web search adds a few seconds. `ASSISTANT_WEB_SEARCH=false` to disable, or use a Haiku model. |
 | Filed into the wrong category | Tell it ("that should be under Family") and it files it there too; tick off the misplaced copy. Clearer one-line summaries in each `CONTEXT.md` improve routing. |
 | A category I made in files doesn't show | Folder must be `vault/personal/<name>/` or `vault/business/<name>/` and contain `CONTEXT.md`. Names starting with `_` or `.` are hidden. |
+| Invited person got no email | Sharing doesn't send email. Give them a password login: see Sharing → Way 1. |
 | Login email never arrives | Supabase's built-in email is rate-limited; check spam, or set up custom SMTP in Supabase → Auth → Emails. Check the redirect URL is listed (Deploy step 2). |
 | Signed in but see nothing | Run the SQL migration *before* the first sign-in. If you signed in first, delete your user in Supabase → Authentication and sign in again. |
 | `npm run sync` says something is missing | Add the named variables to `.env.sync` (see Deploy). |

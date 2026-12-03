@@ -42,7 +42,7 @@ Supabase → **Authentication → URL Configuration**:
 
 ## 4. Sign in — 1 min
 
-Open your site → enter your email → click the link in the email. You land on the **Command Center** with starter categories.
+Open your site → **Email me a link** → enter your email → click the link in the email. (This works for you because you're on your Supabase team. Then set a password in **Settings → Your login** so you can sign in without email next time.) You land on the **Command Center** with starter categories.
 
 ## 5. Load your own categories (optional) — 2 min
 
@@ -54,6 +54,10 @@ npm run vault:sql
 
 Open the file it writes (`vault/cloud-seed.sql`), copy everything → Supabase **SQL Editor** → paste → **Run** → refresh the site. Safe to run again later.
 
+## 5b. Lock sign-ups — 1 min
+
+Supabase → **Authentication → Sign In / Providers** → turn off **Allow new users to sign up**. Your own account keeps working. Add other people yourself (see **Sharing**), so nobody else can create an account and use your API credits.
+
 ## 6. Use it
 
 - **Phone:** open the site in Safari or Chrome → Share → **Add to Home Screen**. Tap the mic and talk to K.I.N.
@@ -64,6 +68,7 @@ Open the file it writes (`vault/cloud-seed.sql`), copy everything → Supabase *
 
 | Symptom | Fix |
 |---|---|
+| Someone you shared with got no email | Expected: sharing doesn't send email, and Supabase's built-in email only reaches your Supabase team. Create a password login for them (**Sharing → Way 1**). |
 | Sign-in link opens a broken page | Step 3: redirect URL must match your Vercel address exactly, ending in `/auth/callback`. |
 | Signed in, but no categories | The SQL in step 1.2 wasn't run before signing in. Run it, delete your user in Supabase → Authentication → Users, sign in again. |
 | "Offline mode" chip | `ANTHROPIC_API_KEY` missing or no credit. Add it in Vercel → Settings → Environment Variables, then **Redeploy**. |
